@@ -361,7 +361,6 @@ internal fun GridMatesShell(
                         onNearby = { pageName = Page.NEARBY.name },
                         showQuickPlay = true,
                         displayMode = displayMode,
-                        music = music,
                         onDisplayModeChange = onDisplayModeChange,
                         compactHome = compactHome,
                         scrollState = pageScroll
@@ -394,6 +393,7 @@ internal fun GridMatesShell(
                             { pageName = Page.ART_LAB.name }
                         } else null,
                         displayMode = displayMode,
+                        music = music,
                         onDisplayModeChange = onDisplayModeChange
                     )
                     if (GridMatesDevTools.available) {
