@@ -1,6 +1,6 @@
 # Continue GridMates: Word Search
 
-**December 5 Beta 1 checkpoint.** [Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) includes the verified startup, Woodland's first two exact boards, their backup transfer rehearsal and opt-in Cozy Puzzle soundtrack. Build 126 remains the signed owner playtest. Select the full illustrated launch catalog before the next signed build. [Current release plan](docs/BETA1_ITCH_READINESS.md) · [Pass record](docs/devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
+**December 5 Beta 1 checkpoint.** [Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) has signed owner build 127 with six Cozy Puzzle tracks, verified Android install-over from 126, and the 21-page Woodland release review. Wire the reviewed edition into the public catalog and complete the handset pass. [Current release plan](docs/BETA1_ITCH_READINESS.md) · [Pass record](docs/devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md)
 
 **Persistent QA build is signed v120.** Woodland has five stamps for the existing 45 pages. The signed upgrade from v119 kept all three journals and recognized prior saves. [APK ZIP](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/45491802328/artifacts/14967073059) · [Build record](docs/devlog/2026-11-24_WS77_WOODLAND_ALBUM.md)
 

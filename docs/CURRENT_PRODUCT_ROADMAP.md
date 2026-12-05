@@ -1,6 +1,6 @@
 # Current product roadmap
 
-**December 5 Beta 1 development.** [Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) verified Woodland's opening-page restore and the six-track opt-in soundtrack at `95641a566306d5bedce95f5960e8b0ed66e574db`. The public catalog is the next main task. Signed build 126 remains the owner playtest, and the public Together choice is open. [Beta 1 readiness](BETA1_ITCH_READINESS.md) · [Opening chapter and soundtrack record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
+**December 5 Beta 1 development.** Signed build 127 verified the 126 install-over, complete test save recovery and offline Cozy Puzzle controls. The 21-page Woodland review verifies the proposed public mappings. The next task is wiring that edition into the public release, followed by handset acceptance on the exact candidate. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md) · [Beta 1 readiness](BETA1_ITCH_READINESS.md)
 
 **WS77 Woodland album.** Signed v120 gives Woodland five stamps across its 45 pages. Android verified four saved editions, two earned stamps through play, the signed upgrade, and all three albums at 320dp with 150% text. Space’s album is next. Phone acceptance is open. [Draft #198](https://github.com/EdenP-Development/GridMates-Word-Search/pull/198) · [Pass record](devlog/2026-11-24_WS77_WOODLAND_ALBUM.md)
 

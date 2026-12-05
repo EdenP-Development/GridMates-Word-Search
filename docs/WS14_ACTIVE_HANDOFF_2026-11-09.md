@@ -1,8 +1,8 @@
 # Word Search Woodland catalog review and soundtrack playtest
 
-Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from the December 5 review. The starting head was `b44fad4347c131086ea566f0079ee4e0c53068c4`. Build 127 is wired for a signed 126 install-over and six-track owner playtest. Check the [signing run list](https://github.com/EdenP-Development/GridMates-Word-Search/actions/workflows/ws-beta-signing-preflight.yml?query=branch%3Aci%2Fword-search-beta127-owner) for the exact tested source and export. Signed 126 is the last verified fallback. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md)
+Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) on `feature/shared-startup-branding-2026-11-25`. Build 127 passed signing and the 126 install-over at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a`. The follow-up `b63fecba54211da5b32f7e1bc80ad719f3911de7` checks all 21 proposed public page mappings and adds the itch draft. The prior signed 126 is the archived recovery baseline. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md) · [Signing run](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020) · [Device evidence](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020/artifacts/15957097901)
 
-After the signing and physical passes, wire the reviewed Woodland edition into the public catalog with the pinned page mappings and edition-sized album goals.
+Wire the reviewed Woodland edition into the public catalog with the pinned page mappings and edition-sized album goals. Use code 128 or higher for the eventual public candidate and verify migration over both 126 and 127. The owner handset listening and upgrade checks are open.
 
 # Word Search Woodland opening and Cozy Puzzle music
 
