@@ -117,8 +117,8 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
 
 androidComponents.onVariants(androidComponents.selector().withBuildType("betaPlaytest")) { playtest ->
     playtest.outputs.forEach {
-        it.versionCode.set(126)
-        it.versionName.set("0.9.75-beta.1-gridmates-icon-playtest")
+        it.versionCode.set(127)
+        it.versionName.set("0.9.75-beta.1-woodland-music-playtest")
     }
 }
 
@@ -299,7 +299,9 @@ if (cozyPuzzleInput.isPresent) {
         manifest.set(rootProject.layout.projectDirectory.file("design/audio/cozy-puzzle-v0.1.tsv"))
         assets.set(layout.buildDirectory.dir("generated/cozyPuzzleMusic/assets"))
     }
-    androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(stageCozyPuzzleMusic, StageCozyPuzzleMusic::assets)
+    androidComponents.onVariants { variant ->
+        if (variant.buildType in previewBuildTypes) {
+            variant.sources.assets?.addGeneratedSourceDirectory(stageCozyPuzzleMusic, StageCozyPuzzleMusic::assets)
+        }
     }
 }

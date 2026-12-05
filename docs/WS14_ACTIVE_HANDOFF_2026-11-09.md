@@ -1,3 +1,9 @@
+# Word Search Woodland catalog review and soundtrack playtest
+
+Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from the December 5 review. The starting head was `b44fad4347c131086ea566f0079ee4e0c53068c4`. Build 127 is wired for a signed 126 install-over and six-track owner playtest. Check the [signing run list](https://github.com/EdenP-Development/GridMates-Word-Search/actions/workflows/ws-beta-signing-preflight.yml?query=branch%3Aci%2Fword-search-beta127-owner) for the exact tested source and export. Signed 126 is the last verified fallback. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md)
+
+After the signing and physical passes, wire the reviewed Woodland edition into the public catalog with the pinned page mappings and edition-sized album goals.
+
 # Word Search Woodland opening and Cozy Puzzle music
 
 Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from verified source `95641a566306d5bedce95f5960e8b0ed66e574db`. Android 35 passed the Woodland restore and shared startup tests. The opt-in build verified all six packaged Cozy Puzzle tracks, and the ordinary release package passed its isolation checks. Signed build 126 is the owner-playtest fallback. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
