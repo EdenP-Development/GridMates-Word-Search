@@ -1,8 +1,8 @@
 # Word Search Woodland opening and Cozy Puzzle music
 
-Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200). It contains the two pinned Woodland opening boards and an exact-ID backup restore rehearsal, plus opt-in Music Corner integration for the six Cozy Puzzle tracks. The ordinary release catalog still awaits approved content. Signed build 126 is the owner-playtest fallback. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
+Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from verified source `95641a566306d5bedce95f5960e8b0ed66e574db`. Android 35 passed the Woodland restore and shared startup tests. The opt-in build verified all six packaged Cozy Puzzle tracks, and the ordinary release package passed its isolation checks. Signed build 126 is the owner-playtest fallback. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
 
-Finish the initial Woodland launch selection, then apply the approved catalog and artwork to a signed candidate above 126. Run the exact APK over saved progress and check music on a physical phone. [Beta 1 readiness](BETA1_ITCH_READINESS.md)
+Select the full Woodland launch catalog, then wire its approved boards and artwork into the public release target. Rehearse a signed install-over above 126 and listen to the soundtrack on the owner handset. [Beta 1 readiness](BETA1_ITCH_READINESS.md)
 
 # Word Search Beta 1 soundtrack and scope review
 
