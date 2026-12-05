@@ -1,3 +1,9 @@
+# Word Search Woodland opening and Cozy Puzzle music
+
+Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200). It contains the two pinned Woodland opening boards and an exact-ID backup restore rehearsal, plus opt-in Music Corner integration for the six Cozy Puzzle tracks. The ordinary release catalog still awaits approved content. Signed build 126 is the owner-playtest fallback. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
+
+Finish the initial Woodland launch selection, then apply the approved catalog and artwork to a signed candidate above 126. Run the exact APK over saved progress and check music on a physical phone. [Beta 1 readiness](BETA1_ITCH_READINESS.md)
+
 # Word Search Beta 1 soundtrack and scope review
 
 Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from verified runtime source `0f66be0a5e28784d5e8d92293f934252a2149201`. Android QA and release isolation passed in the prior startup pass. This review links the six exact Cozy Puzzle tracks and the current hub requirements to the [Beta 1 plan](BETA1_ITCH_READINESS.md). [Audit record](devlog/2026-12-05_WORD_SEARCH_BETA1_SOUNDTRACK_SCOPE_AUDIT.md)

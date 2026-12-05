@@ -62,6 +62,9 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        noCompress += "m4a"
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -257,4 +260,46 @@ val prepareStartupBranding = tasks.register<PrepareStartupBranding>("prepareStar
 }
 androidComponents.onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(prepareStartupBranding, PrepareStartupBranding::assets)
+}
+
+abstract class StageCozyPuzzleMusic : DefaultTask() {
+    @get:InputDirectory abstract val tracks: DirectoryProperty
+    @get:InputFile abstract val manifest: RegularFileProperty
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun stage() {
+        val source = manifest.get().asFile
+        val pins = source.readLines().associate { line ->
+            val (_, _, name, digest) = line.split('\t')
+            check(name.matches(Regex("track_0[1-6]\\.m4a"))) { "Unexpected Cozy Puzzle filename: $name" }
+            name to digest
+        }
+        check(pins.size == 6) { "Expected the six Cozy Puzzle tracks" }
+        val output = assets.get().dir("audio/cozy-puzzle/v0.1").asFile
+        files.sync {
+            from(tracks) { include(pins.keys) }
+            from(source)
+            into(output)
+        }
+        for ((name, expected) in pins) {
+            val bytes = output.resolve(name).readBytes()
+            val actual = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it.toInt() and 255) }
+            check(actual == expected) { "Cozy Puzzle checksum mismatch: $name" }
+        }
+    }
+}
+
+val cozyPuzzleInput = providers.gradleProperty("wordSearchCozyPuzzleInput")
+if (cozyPuzzleInput.isPresent) {
+    val stageCozyPuzzleMusic = tasks.register<StageCozyPuzzleMusic>("stageCozyPuzzleMusic") {
+        tracks.fileValue(rootProject.file(cozyPuzzleInput.get()))
+        manifest.set(rootProject.layout.projectDirectory.file("design/audio/cozy-puzzle-v0.1.tsv"))
+        assets.set(layout.buildDirectory.dir("generated/cozyPuzzleMusic/assets"))
+    }
+    androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(stageCozyPuzzleMusic, StageCozyPuzzleMusic::assets)
+    }
 }

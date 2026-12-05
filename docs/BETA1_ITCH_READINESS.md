@@ -60,4 +60,6 @@ This is an engineering inventory for preparing the final receipt. Recheck it aga
 
 ## Next implementation
 
-Review the two Woodland Getting Started pages against the exact word and art sources. Pin their proposed public IDs and board fingerprints, and prove one completed page and one unfinished page can map from the signed 126 baseline. Use that slice to produce the reviewed catalog path. Keep the soundtrack test in parallel and join it with the full illustrated candidate before signed owner testing. [Current roadmap](CURRENT_PRODUCT_ROADMAP.md) · [Audit record](devlog/2026-12-05_WORD_SEARCH_BETA1_SOUNDTRACK_SCOPE_AUDIT.md)
+The two Woodland Getting Started pages have proposed public IDs, exact board fingerprints and a restore rehearsal using the build 126 recipes. The music build can opt in to the six pinned files while ordinary QA and release packages retain their existing asset scope. [Opening chapter and soundtrack record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
+
+Confirm the full Woodland launch selection and rights, then wire its approved manifests and art into the public catalog. Carry the cumulative illustrated app into a signed handset rehearsal and exercise an install-over from the retained build 126. Include the music and Together decisions when freezing the itch candidate. [Current roadmap](CURRENT_PRODUCT_ROADMAP.md) · [Scope audit](devlog/2026-12-05_WORD_SEARCH_BETA1_SOUNDTRACK_SCOPE_AUDIT.md)

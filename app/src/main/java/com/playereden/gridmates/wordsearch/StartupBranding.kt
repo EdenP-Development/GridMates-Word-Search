@@ -42,7 +42,7 @@ internal fun StartupBranding(
     showInitially: Boolean,
     lifecycle: Lifecycle,
     animationsEnabled: () -> Boolean = ValueAnimator::areAnimatorsEnabled,
-    content: @Composable () -> Unit
+    content: @Composable (finished: Boolean) -> Unit
 ) {
     val context = LocalContext.current.applicationContext
     val stages = StartupBrandingSpec.stages
@@ -86,7 +86,7 @@ internal fun StartupBranding(
     }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().then(if (visible) Modifier.clearAndSetSemantics {} else Modifier)) {
-            content()
+            content(!visible)
         }
         if (visible) {
             Box(

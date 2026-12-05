@@ -1,4 +1,4 @@
-"""Run the startup overlay cases against the packaged Android app offline."""
+"""Run the startup and Woodland backup acceptance cases offline."""
 
 from pathlib import Path
 
@@ -14,6 +14,8 @@ def main():
     device.adb("shell", "svc", "data", "disable")
     device.instrument("StartupBrandingAndroidTest", 5)
     print("PASS: 5 Android startup overlay tests with Wi-Fi and mobile data disabled.")
+    device.instrument("WoodlandOpeningRestoreAndroidTest", 1)
+    print("PASS: Woodland opening chapter backup restored with its candidate IDs and one award.")
 
 
 if __name__ == "__main__":

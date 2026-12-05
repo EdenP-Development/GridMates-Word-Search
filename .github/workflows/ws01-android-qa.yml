@@ -268,7 +268,9 @@ jobs:
       - name: Core + app unit tests, lint and QA APK
         run: gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin :app:assembleDebug
       - name: Verify packaged Spudacus and GridMates startup artwork
-        run: python3 tools/asset_pipeline/verify_startup_branding_apk.py app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          python3 tools/asset_pipeline/verify_startup_branding_apk.py app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py app/build/outputs/apk/debug/app-debug.apk --absent
       - name: Verify stable QA signing certificate for install-over updates
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -421,7 +423,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           gradle --no-daemon :app:assembleDebugAndroidTest
-      - name: Exercise offline startup artwork, skip, and lifecycle
+      - name: Exercise offline startup and Woodland book restore
         if: steps.startup-test-prep.outcome == 'success'
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -434,7 +436,7 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py
-      - name: Archive startup device test results
+      - name: Archive startup and Woodland device test results
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
@@ -1500,3 +1502,23 @@ jobs:
             core/build/ws56-bookwide-word-frequency.tsv
           if-no-files-found: error
           retention-days: 30
+      - name: Checkout exact Cozy Puzzle recovery source for internal packaging QA
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        uses: actions/checkout@v4
+        with:
+          repository: EdenP-Development/SudokuTogether
+          ref: 8da457b1e6f835a33f1717db5ec03e872109f6a7
+          path: cozy-puzzle-source
+          sparse-checkout: |
+            /design/audio/transfer/
+            /scripts/prepare_beta3_soundtrack.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Verify the opt-in soundtrack APK after the ordinary artifacts are archived
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        run: |
+          (cd cozy-puzzle-source && python3 scripts/prepare_beta3_soundtrack.py)
+          gradle --no-daemon \
+            -PwordSearchCozyPuzzleInput="$GITHUB_WORKSPACE/cozy-puzzle-source/build/beta3-audio-assets/soundtrack" \
+            :app:assembleDebug
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py app/build/outputs/apk/debug/app-debug.apk

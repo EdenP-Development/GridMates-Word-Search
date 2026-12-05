@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
     private val soloStore by lazy { SoloStore(applicationContext) }
     private val nearbyRooms by lazy { ViewModelProvider(this)[NearbyRoomViewModel::class.java] }
     private val qaBookshelf by lazy { QaBookshelfRuntime.installed(applicationContext) }
+    private val music by lazy { CozyPuzzleMusic.load(applicationContext) }
 
     private var displayMode by mutableStateOf(DisplayMode.FULLSCREEN)
 
@@ -43,10 +44,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             GridMatesTheme {
-                StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) {
+                StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) { startupFinished ->
                     GridMatesShell(
                         soloStore, nearbyRooms, qaBookshelf,
                         displayMode = displayMode,
+                        music = music,
+                        musicReady = startupFinished,
                         onDisplayModeChange = { requested ->
                             if (requested != displayMode) {
                                 displayMode = requested
@@ -90,6 +93,16 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         soloStore.setForeground(true)
         qaBookshelf.setForeground(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        music?.setForeground(true)
+    }
+
+    override fun onPause() {
+        music?.setForeground(false)
+        super.onPause()
     }
 
     override fun onStop() {
