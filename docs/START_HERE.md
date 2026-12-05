@@ -2,7 +2,7 @@
 
 Open [Continue here](../CONTINUE_HERE.md). Read [current roadmap](CURRENT_PRODUCT_ROADMAP.md), the top of [active handoff](WS14_ACTIVE_HANDOFF_2026-11-09.md), [development journal](DEVELOPMENT_JOURNAL.md) and its latest dated pass. Inspect live GitHub PR/CI heads; `main` and historical APK banners are not the current source.
 
-**Start with signed v119.** The Activity album, Garden's larger board and the signed v118 upgrade passed automated Android QA. [Build record](devlog/2026-11-24_WS76_ACTIVITY_ALBUM_AND_GARDEN_PACING.md) · [Signed APK ZIP](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/45446328318/artifacts/14946605616)
+**Start with [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200).** Signed build 126 is the owner-playtest fallback. Persistent QA v120 has its own signing identity. Use the [Beta 1 release plan](BETA1_ITCH_READINESS.md) for the illustrated catalog, shared music and Together decision.
 
 Root lexicon data remains the historical negative-test fixture. The English and Fall internal-QA inventories total 787 distinct words. The 10,000-word goal across 30-plus topics requires curated and approved vocabulary. [WS40 recovery audit](audits/2026-11-17_WS40_GITHUB_PLAN_RECOVERY.md) · [Vocabulary expansion issue #87](https://github.com/EdenP-Development/GridMates-Word-Search/issues/87)
 

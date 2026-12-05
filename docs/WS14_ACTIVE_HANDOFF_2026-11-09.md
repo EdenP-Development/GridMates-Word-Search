@@ -1,3 +1,9 @@
+# Word Search Beta 1 soundtrack and scope review
+
+Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from verified runtime source `0f66be0a5e28784d5e8d92293f934252a2149201`. Android QA and release isolation passed in the prior startup pass. This review links the six exact Cozy Puzzle tracks and the current hub requirements to the [Beta 1 plan](BETA1_ITCH_READINESS.md). [Audit record](devlog/2026-12-05_WORD_SEARCH_BETA1_SOUNDTRACK_SCOPE_AUDIT.md)
+
+Build 126 is the last signed owner playtest, with its verified 125 → 126 save upgrade and archived bytes. Begin with a reviewed Woodland opening chapter and a safe public-page mapping. Prepare music alongside this. The public Together choice still needs the owner, with the complete current feature set represented in owner QA. After choosing the scope, validate an exact signed candidate above code 126 in a handset upgrade and publish only after owner approval.
+
 # Word Search Beta 1 hub alignment
 
 Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) on `feature/shared-startup-branding-2026-11-25` at verified source `0f66be0a5e28784d5e8d92293f934252a2149201`. It includes the signed build 126 source from [draft #199](https://github.com/EdenP-Development/GridMates-Word-Search/pull/199) and resolves the startup task's Kotlin imports and generated-assets dependencies. The exact two hub logo files passed both QA and ordinary release package checks. Five Android 35 overlay cases passed with Wi-Fi and mobile data disabled. [Current receipt](devlog/2026-12-05_WORD_SEARCH_BETA1_HUB_ALIGNMENT.md) · [Device report](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47551774205/artifacts/15945884430) · [Art isolation](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47551774159)

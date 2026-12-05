@@ -1,5 +1,7 @@
 # Current product roadmap
 
+**December 5 Beta 1 scope review.** Start from [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) and its verified startup source `0f66be0a5e28784d5e8d92293f934252a2149201`. The illustrated catalog is first, with Woodland's Getting Started pages as the first review batch. Prepare the six-track Cozy Puzzle integration alongside that work. The launch scope for Together awaits the owner. [Current release plan](BETA1_ITCH_READINESS.md) · [Soundtrack and scope audit](devlog/2026-12-05_WORD_SEARCH_BETA1_SOUNDTRACK_SCOPE_AUDIT.md)
+
 **WS77 Woodland album.** Signed v120 gives Woodland five stamps across its 45 pages. Android verified four saved editions, two earned stamps through play, the signed upgrade, and all three albums at 320dp with 150% text. Space’s album is next. Phone acceptance is open. [Draft #198](https://github.com/EdenP-Development/GridMates-Word-Search/pull/198) · [Pass record](devlog/2026-11-24_WS77_WOODLAND_ALBUM.md)
 
 **EdenP Development.** The repository transfer, write access, and signed v119 Android and release checks are verified. Woodland’s album is the active v120 candidate on [draft #198](https://github.com/EdenP-Development/GridMates-Word-Search/pull/198). [Transfer record](devlog/2026-11-24_EDENP_WORD_SEARCH_TRANSFER.md)
@@ -98,8 +100,8 @@ source crosswalk and the [development journal](DEVELOPMENT_JOURNAL.md) for recei
   global words from many-to-many assignments. Keep substring/palindrome handling
   specific to the new generator's physical-path rules.
 
-## Next exact implementation
+## Historical WS66 handoff
 
-Recover the v109 branch and test the six preview pages on a handset. Check signed install-over, first launch, and the two-phone Nearby flow. In parallel, rehearse a single integration draft for the current runtime with the save and packaging checks enabled on that branch. [Current receipt and order](devlog/2026-11-23_WS66_HANDOFF_AND_EVIDENCE_REVIEW.md)
+The v109 recovery plan covered six preview pages, a signed install-over, first launch and two-phone Nearby. Those checks remain useful when replaying the WS66 evidence. The current Beta 1 work starts with the scope review at the top of this roadmap. [Current receipt and order](devlog/2026-11-23_WS66_HANDOFF_AND_EVIDENCE_REVIEW.md)
 
 The [150-word Fall authoring pack](https://github.com/PlayerEden/GridMates-Word-Search/pull/154) can supply the later Fall volume, with fixed page recipes and matching artwork. Before using new packs in Custom or Nearby, distinguish play mode from pack identity in portable saves and results and version LAN content compatibility. Preserve existing boards and support current LAN behavior during that migration. Production content, artwork, app bundle and store promotion remain open.
