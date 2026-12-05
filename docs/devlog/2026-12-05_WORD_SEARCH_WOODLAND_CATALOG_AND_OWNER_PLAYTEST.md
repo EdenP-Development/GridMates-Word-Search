@@ -8,6 +8,10 @@ The [21-page editorial review](../../design/woodland/beta1-woodland-review.tsv) 
 
 Birdsong's three boards mix woodland words with bird names. The smallest has only RAVEN. Two of three By the Stream boards likewise have a broad woodland mix. The review proposes Woodland Neighbors and Woods and Water as labels for those exact boards. That preserves board identities for a future migration and gives the dedicated topic material space in later editions. The original 21 pages are the proposed first edition. Garden, Space and alternate Woodland editions stay in this owner playtest while the release shelf and art are reviewed. Public album goals should use the final edition's actual page count.
 
+The full-volume [core test](../../core/src/test/kotlin/com/playereden/gridmates/wordsearch/core/WoodlandBetaCatalogReviewTest.kt) checked every exact page as both a completed and unfinished page. Each scenario kept the matching bookmark, found word, hint, time and single award. The two source journal bytes remained usable as-is. All 34 targeted JUnit tests passed using Kotlin 2.1.20, including catalog, journal and mapping behavior. This is an in-memory review of the proposed first volume. Build 127 keeps the legacy page IDs.
+
+The [itch draft](../BETA1_ITCH_LISTING_DRAFT.md) has the listing, devlog, creator credit, audio attribution, disclosure choices and handset checklist. It assumes the proposed solo-first launch scope and lists the acceptance gates for the exact public APK.
+
 ## Build 127 owner playtest
 
 Build 127 uses the beta package and pinned build 126 signing certificate. It retains the illustrated QA-derived catalog and existing book IDs for a full install-over. It stages the six exact tracks only for the opt-in build, with Warm Puzzle Time first. The signing workflow compares the preview assets against 126, checks each packaged track and runs the 126 → 127 install-over and backup comparison before archiving the signed output. The archive is encrypted for owner delivery because Word Search's GitHub repository is public. The signing branch is separate from the base of draft #200.
