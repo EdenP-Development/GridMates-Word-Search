@@ -41,12 +41,13 @@ internal object StartupBrandingSpec {
 internal fun StartupBranding(
     showInitially: Boolean,
     lifecycle: Lifecycle,
+    animationsEnabled: () -> Boolean = ValueAnimator::areAnimatorsEnabled,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current.applicationContext
     val stages = StartupBrandingSpec.stages
     var stage by remember {
-        mutableIntStateOf(StartupBrandingSpec.initialStage(showInitially, ValueAnimator.areAnimatorsEnabled()))
+        mutableIntStateOf(StartupBrandingSpec.initialStage(showInitially, animationsEnabled()))
     }
     val opacity = remember { Animatable(0f) }
     var artwork by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -60,7 +61,7 @@ internal fun StartupBranding(
     }
     LaunchedEffect(stage) {
         if (!visible) return@LaunchedEffect
-        if (!ValueAnimator.areAnimatorsEnabled()) {
+        if (!animationsEnabled()) {
             stage = stages.size
             return@LaunchedEffect
         }

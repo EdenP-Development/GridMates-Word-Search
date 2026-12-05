@@ -44,17 +44,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             GridMatesTheme {
                 StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) {
-                GridMatesShell(
-                    soloStore, nearbyRooms, qaBookshelf,
-                    displayMode = displayMode,
-                    onDisplayModeChange = { requested ->
-                        if (requested != displayMode) {
-                            displayMode = requested
-                            DisplayModePreferences.save(applicationContext, requested)
-                            applyDisplayMode(requested)
+                    GridMatesShell(
+                        soloStore, nearbyRooms, qaBookshelf,
+                        displayMode = displayMode,
+                        onDisplayModeChange = { requested ->
+                            if (requested != displayMode) {
+                                displayMode = requested
+                                DisplayModePreferences.save(applicationContext, requested)
+                                applyDisplayMode(requested)
+                            }
                         }
-                    }
-                )
+                    )
                 }
             }
         }

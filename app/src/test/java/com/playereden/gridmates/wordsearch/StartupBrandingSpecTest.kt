@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StartupBrandingSpecTest {
-    @Test fun approvedSequenceAndTiming() {
+    @Test fun seriesSequenceAndTrialTiming() {
         assertEquals(listOf("Spudacus", "GridMates"), StartupBrandingSpec.stages.map { it.first })
         assertEquals(300, StartupBrandingSpec.FADE_MS)
         assertEquals(1500, StartupBrandingSpec.HOLD_MS)

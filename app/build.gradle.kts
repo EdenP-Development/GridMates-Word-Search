@@ -1,3 +1,5 @@
+import java.net.URI
+import java.security.MessageDigest
 import javax.inject.Inject
 
 plugins {
@@ -112,8 +114,8 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
 
 androidComponents.onVariants(androidComponents.selector().withBuildType("betaPlaytest")) { playtest ->
     playtest.outputs.forEach {
-        it.versionCode.set(125)
-        it.versionName.set("0.9.75-beta.1-library-polish-playtest")
+        it.versionCode.set(126)
+        it.versionName.set("0.9.75-beta.1-gridmates-icon-playtest")
     }
 }
 
@@ -218,13 +220,13 @@ val prepareStartupBranding = tasks.register("prepareStartupBranding") {
     doLast {
         val folder = startupAssetsDir.get().dir("branding/startup/v1").asFile
         folder.mkdirs()
-        fun hash(bytes: ByteArray) = java.security.MessageDigest.getInstance("SHA-256")
+        fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256")
             .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
         for ((name, source, expected) in pins) {
             val dest = folder.resolve(name)
             if (!dest.isFile || hash(dest.readBytes()) != expected) {
                 check(!gradle.startParameter.isOffline) { "Missing verified startup artwork: " + name }
-                val connection = java.net.URI("https://raw.githubusercontent.com/EdenP-Development/Eden-Development-Standards/" + source).toURL()
+                val connection = URI("https://raw.githubusercontent.com/EdenP-Development/Eden-Development-Standards/" + source).toURL()
                     .openConnection().apply { connectTimeout = 15000; readTimeout = 30000 }
                 val bytes = connection.getInputStream().use { it.readNBytes(16 * 1024 * 1024 + 1) }
                 check(bytes.size <= 16 * 1024 * 1024 && hash(bytes) == expected) { "Startup artwork verification failed: " + name }

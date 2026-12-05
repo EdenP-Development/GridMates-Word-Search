@@ -267,6 +267,8 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - name: Core + app unit tests, lint and QA APK
         run: gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin :app:assembleDebug
+      - name: Verify packaged Spudacus and GridMates startup artwork
+        run: python3 tools/asset_pipeline/verify_startup_branding_apk.py app/build/outputs/apk/debug/app-debug.apk
       - name: Verify stable QA signing certificate for install-over updates
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -411,6 +413,34 @@ jobs:
           path: beta-playtest-input/
           if-no-files-found: error
           retention-days: 1
+      - name: Enable Android acceleration for the startup tests
+        id: startup-test-prep
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          gradle --no-daemon :app:assembleDebugAndroidTest
+      - name: Exercise offline startup artwork, skip, and lifecycle
+        if: steps.startup-test-prep.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          avd-name: word-search-startup
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          script: python3 scripts/ws_startup_branding_emulator.py
+      - name: Archive startup device test results
+        if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridMates-WordSearch-Startup-Verification
+          path: startup-report/
+          retention-days: 14
       - name: Prepare WS42 device tests and v103 baseline
         id: ws42-prep
         if: ${{ (github.head_ref || github.ref_name) == 'feature/ws42-handset-polish-2026-11-17' }}
