@@ -2,7 +2,7 @@
 
 Open [Continue here](../CONTINUE_HERE.md). Read [current roadmap](CURRENT_PRODUCT_ROADMAP.md), the top of [active handoff](WS14_ACTIVE_HANDOFF_2026-11-09.md), [development journal](DEVELOPMENT_JOURNAL.md) and its latest dated pass. Inspect live GitHub PR/CI heads; `main` and historical APK banners are not the current source.
 
-**Start with [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200).** Signed build 126 is the owner-playtest fallback. Persistent QA v120 has its own signing identity. Use the [Beta 1 release plan](BETA1_ITCH_READINESS.md) for the illustrated catalog, shared music and Together decision.
+**Start with [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200).** Signed build 127 is the current owner playtest. Signed 126 is the archived predecessor, and persistent QA v120 has its own identity. Read the [Beta 1 product audit](audits/2026-12-06_BETA1_PRODUCT_AND_REPLAY_AUDIT.md) and [release plan](BETA1_ITCH_READINESS.md) before wiring the public catalog.
 
 Root lexicon data remains the historical negative-test fixture. The English and Fall internal-QA inventories total 787 distinct words. The 10,000-word goal across 30-plus topics requires curated and approved vocabulary. [WS40 recovery audit](audits/2026-11-17_WS40_GITHUB_PLAN_RECOVERY.md) · [Vocabulary expansion issue #87](https://github.com/EdenP-Development/GridMates-Word-Search/issues/87)
 

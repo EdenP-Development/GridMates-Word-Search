@@ -1,3 +1,9 @@
+# Word Search Beta 1 product audit
+
+Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) after the audit of source `252b78488ab502626d6ab1453ac104fba6d59055`. Both standard runs passed. Signed 127 at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a` remains the cumulative owner playtest, with 126 retained as the archived predecessor. [Signing receipt](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020) · [Audit](audits/2026-12-06_BETA1_PRODUCT_AND_REPLAY_AUDIT.md) · [Pass record](devlog/2026-12-06_WORD_SEARCH_BETA1_PRODUCT_AUDIT.md)
+
+First wire the reviewed Woodland catalog and exact page mappings through the release variant, with a signed build above 127 and real install-over rehearsal. The audit sequences mixed Quick Play, a versioned Daily, Garden review and targeted visuals after this. Phone listening, public Together scope, rights and final itch acceptance are still open.
+
 # Word Search Woodland catalog review and soundtrack playtest
 
 Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) on `feature/shared-startup-branding-2026-11-25`. Build 127 passed signing and the 126 install-over at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a`. The follow-up `b63fecba54211da5b32f7e1bc80ad719f3911de7` checks all 21 proposed public page mappings and adds the itch draft. The prior signed 126 is the archived recovery baseline. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md) · [Signing run](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020) · [Device evidence](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020/artifacts/15957097901)

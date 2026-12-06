@@ -1,6 +1,6 @@
 # GridMates: Word Search Beta 1 on itch.io
 
-The release target is a cozy Android beta under Spudacus. Lead with the illustrated Library and its own books, offline Quick Play and Daily Puzzle, and the local Collection and save flows. The catalog remains the first release blocker. The hub's Cozy Puzzle soundtrack is ready for Word Search integration and can run alongside the catalog work. The public scope for Together still needs a decision.
+The release target is a cozy Android beta from Spudacus. Lead with the illustrated Library, offline Quick Play and Daily, local Collection and the six Cozy Puzzle tracks already in owner build 127. The [December 6 product audit](audits/2026-12-06_BETA1_PRODUCT_AND_REPLAY_AUDIT.md) sets the sequence and acceptance criteria. The first release blocker is wiring the reviewed Woodland edition into the public build. The working content target is Woodland plus Garden, with a richer future Daily and the mixed Quick Play pack. The public scope for Together still needs a decision.
 
 ## Beta 1 scope proposal
 
