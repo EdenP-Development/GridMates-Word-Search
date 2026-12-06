@@ -54,10 +54,12 @@ class WoodlandBetaCatalogReviewTest {
                 pages.map { it.legacyPage.copy(id = it.publicId) })
         }
         check(chapters.size == 8)
-        val newCatalog = BookCatalog(listOf(PuzzleBook(publicBookId, "Woodland", 1, theme, chapters)))
-        val mapping = reviewed.associate {
+        val newCatalog = WoodlandBetaCatalog.catalog
+        check(newCatalog.book(publicBookId)?.chapters == chapters)
+        val mapping = WoodlandBetaCatalog.pageMapping
+        check(mapping == reviewed.associate {
             BookPageAddress(legacyBookId, it.legacyPage.id) to BookPageAddress(publicBookId, it.publicId)
-        }
+        })
         val transfer = BookJournalTransfer(oldCatalog, newCatalog, mapping)
         val baseProfile = SoloProfile(SoloProgressRules.fresh(seed = 1L))
 
