@@ -1,3 +1,5 @@
+**Illustrated bookcase polish (December 6).** Used a calmer cabinet finish and smaller unlettered bindings so playable books stand out on a growing shelf. Device captures and acceptance are pending. [Pass record](devlog/2026-12-06_WORD_SEARCH_BOOKCASE_VISUAL_POLISH.md)
+
 **Word Search Beta 1 product audit (December 6).** Compared signed 127 captures, Sudoku Beta 4 and the EdenP hub. Measured the Daily vocabulary limit and verified the breadth of the mixed QA Quick Play supply. The release order starts with the real illustrated Woodland catalog and safe install-over. [Audit](audits/2026-12-06_BETA1_PRODUCT_AND_REPLAY_AUDIT.md) · [Pass record](devlog/2026-12-06_WORD_SEARCH_BETA1_PRODUCT_AUDIT.md)
 
 **Woodland catalog review and soundtrack playtest (December 5).** Reproduced and tested the 21 original Woodland boards. Android installed signed build 127 over 126 and verified the full test save and offline soundtrack controls. Owner listening and public catalog wiring remain open. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md) · [Signing run](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020)
