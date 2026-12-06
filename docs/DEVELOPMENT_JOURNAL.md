@@ -1,3 +1,5 @@
+**Regular-chat handoff and tighter book spines (December 6).** Recorded the owner’s close-packed spine direction and the development split. Start with Woodland catalog and save mapping in regular ChatGPT. Take the first integrated shelf art comparison in Work. [Handoff](devlog/2026-12-06_WORD_SEARCH_REGULAR_CHAT_HANDOFF.md)
+
 **Illustrated bookcase polish (December 6).** Android verified the calmer wood and decorative bindings with sparse catalogs, 200% text and paging. The visual pass found more room to improve vertical shelf spacing. [Pass record](devlog/2026-12-06_WORD_SEARCH_BOOKCASE_VISUAL_POLISH.md) · [Screenshots](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47671350246/artifacts/15997765606)
 
 **Word Search Beta 1 product audit (December 6).** Compared signed 127 captures, Sudoku Beta 4 and the EdenP hub. Measured the Daily vocabulary limit and verified the breadth of the mixed QA Quick Play supply. The release order starts with the real illustrated Woodland catalog and safe install-over. [Audit](audits/2026-12-06_BETA1_PRODUCT_AND_REPLAY_AUDIT.md) · [Pass record](devlog/2026-12-06_WORD_SEARCH_BETA1_PRODUCT_AUDIT.md)

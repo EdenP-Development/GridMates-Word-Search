@@ -1,3 +1,7 @@
+# Word Search regular-chat handoff
+
+Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from `4d35ec3d9462f32503fa55a111f5100597db4a01`. Signed 127 is the owner baseline. The last cabinet evidence is the passing [Android QA and capture run](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47671350246/artifacts/15997765606) at `dcd13b384b2854fe22ea3d57b62b438eaea49fb0`. The owner wants neighboring spine artwork nearly touching, with decorative bindings and clear book tap areas. The next regular-chat task is integrating the reviewed Woodland edition and exact mappings in the public variant. For the next Work visual pass use the [development and art handoff](devlog/2026-12-06_WORD_SEARCH_REGULAR_CHAT_HANDOFF.md).
+
 # Word Search illustrated bookcase polish
 
 [Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) contains the visual polish at `dcd13b384b2854fe22ea3d57b62b438eaea49fb0`. Android QA and release isolation passed. One, two and three volumes render with quiet decorative bindings in unfilled slots. Android verified book selection, 200% text and subsequent cabinet paging. Signed 127 at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a` is the owner fallback. [Pass record](devlog/2026-12-06_WORD_SEARCH_BOOKCASE_VISUAL_POLISH.md) · [Emulator captures](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47671350246/artifacts/15997765606)

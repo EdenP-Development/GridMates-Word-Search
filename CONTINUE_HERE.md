@@ -4,6 +4,8 @@ Before investigating a material issue, search the [Eden shared lessons learned l
 
 # Continue GridMates: Word Search
 
+**December 6 regular-chat handoff.** Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) with the public Woodland catalog and save mappings. The next Work visual pass is to pack the spine artwork tightly and compare the real shelf layouts. Signed 127 is the phone baseline. [Development and art handoff](docs/devlog/2026-12-06_WORD_SEARCH_REGULAR_CHAT_HANDOFF.md)
+
 **December 5 Beta 1 checkpoint.** [Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) has signed owner build 127 with six Cozy Puzzle tracks, verified Android install-over from 126, and the 21-page Woodland release review. Wire the reviewed edition into the public catalog and complete the handset pass. [Current release plan](docs/BETA1_ITCH_READINESS.md) · [Pass record](docs/devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md)
 
 **Persistent QA build is signed v120.** Woodland has five stamps for the existing 45 pages. The signed upgrade from v119 kept all three journals and recognized prior saves. [APK ZIP](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/45491802328/artifacts/14967073059) · [Build record](docs/devlog/2026-11-24_WS77_WOODLAND_ALBUM.md)
