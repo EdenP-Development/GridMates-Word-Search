@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
@@ -88,8 +90,16 @@ internal fun LibraryBindingShelf(
     onBookSelected: (String) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
-        // Each decorative binding occupies a future book's position.
+        // Keep the same slot centers as the collection grows.
         val decorativeCount = (slotCount - books.size).coerceAtLeast(0)
+        val decorativeFinish = remember {
+            ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+                .69f, .11f, .02f, 0f, 0f,
+                .05f, .75f, .02f, 0f, 0f,
+                .05f, .11f, .68f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )))
+        }
         val bindingHeight = (maxHeight - 6.dp).coerceAtLeast(12.dp)
         Row(
             Modifier.align(Alignment.BottomCenter)
@@ -133,16 +143,18 @@ internal fun LibraryBindingShelf(
                 val style = shelfIndex + position
                 val bitmap = art.decorative[style % art.decorative.size]
                 val heightScale = when (style % 4) {
-                    0 -> .86f
-                    1 -> 1f
-                    2 -> .92f
-                    else -> .97f
+                    0 -> .75f
+                    1 -> .86f
+                    2 -> .72f
+                    else -> .81f
                 }
                 val size = fittedBindingHeight(bitmap, minOf(38.dp, bookSlot - 3.dp), bindingHeight) *
                     heightScale
-                Box(Modifier.width(bookSlot).testTag("ws35-binding-blank-$shelfIndex-$position"),
-                    contentAlignment = Alignment.BottomCenter) {
-                    ShelfBinding(bitmap, size)
+                Box(
+                    Modifier.width(bookSlot).testTag("ws35-binding-blank-$shelfIndex-$position"),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    ShelfBinding(bitmap, size, finish = decorativeFinish)
                 }
             }
         }
@@ -157,7 +169,8 @@ private fun ShelfBinding(
     bitmap: ImageBitmap,
     height: Dp,
     title: String? = null,
-    lift: Float = 0f
+    lift: Float = 0f,
+    finish: ColorFilter? = null
 ) {
     val width = height * (bitmap.width.toFloat() / bitmap.height)
     Box(Modifier.size(width, height).offset(y = 2.dp)) {
@@ -195,7 +208,7 @@ private fun ShelfBinding(
             scaleY = 1f + .028f * lift
         }) {
             Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize())
+                colorFilter = finish, modifier = Modifier.fillMaxSize())
             if (title != null) LibraryBindingTitle(title, width)
         }
     }

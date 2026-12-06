@@ -1,8 +1,14 @@
+## Shared troubleshooting and lessons learned — portfolio operating practice
+
+Before investigating a material issue, search the [Eden shared lessons learned library](https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/LESSONS_LEARNED.md). This project owns recording reusable issues, meaningful failed attempts, verified fixes, workarounds and prevention lessons in the hub as they occur or at normal milestones. Link exact source/test evidence and distinguish confirmed causes from hypotheses. Keep detailed logs here; sanitize public hub entries and keep private data/locators out of public Git. If hub access is unavailable, record the pending lesson in this handoff and synchronize when authorized access returns. No duplicate reports, trivial-bug logging, or extra release gate.
+
 # Continue GridMates: Word Search
 
-**Current QA build is signed v120.** Woodland has five stamps for the existing 45 pages. The signed upgrade from v119 kept all three journals and recognized prior saves. [APK ZIP](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/45491802328/artifacts/14967073059) · [Build record](docs/devlog/2026-11-24_WS77_WOODLAND_ALBUM.md)
+**December 5 Beta 1 checkpoint.** [Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) has signed owner build 127 with six Cozy Puzzle tracks, verified Android install-over from 126, and the 21-page Woodland release review. Wire the reviewed edition into the public catalog and complete the handset pass. [Current release plan](docs/BETA1_ITCH_READINESS.md) · [Pass record](docs/devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md)
 
-**Current branch** is [draft #198](https://github.com/EdenP-Development/GridMates-Word-Search/pull/198), stacked on the verified v119 [draft #197](https://github.com/EdenP-Development/GridMates-Word-Search/pull/197). Continue with the Space album and its grouped-page upgrade test. Woodland’s handset check is open.
+**Persistent QA build is signed v120.** Woodland has five stamps for the existing 45 pages. The signed upgrade from v119 kept all three journals and recognized prior saves. [APK ZIP](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/45491802328/artifacts/14967073059) · [Build record](docs/devlog/2026-11-24_WS77_WOODLAND_ALBUM.md)
+
+**Persistent QA branch** is [draft #198](https://github.com/EdenP-Development/GridMates-Word-Search/pull/198), stacked on the verified v119 [draft #197](https://github.com/EdenP-Development/GridMates-Word-Search/pull/197). Space's album and its grouped-page upgrade test remain on the QA roadmap. Woodland’s handset check is open.
 
 **EdenP Development** maintains the shared [standards](https://github.com/EdenP-Development/Eden-Development-Standards) and [app registry](https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/APP_REGISTRY.json). Follow the [integration receipt](docs/devlog/2026-11-24_EDENP_WORD_SEARCH_TRANSFER.md) for the transfer, known signing identities and fresh Android checks. itch.io is the planned public beta channel. Signed v120 is a persistent QA build.
 

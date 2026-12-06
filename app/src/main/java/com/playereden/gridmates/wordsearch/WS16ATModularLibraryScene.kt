@@ -164,9 +164,9 @@ internal fun WS16ATModularLibraryScene(
     val bindingArt = if (packedCatalog) rememberLibraryBindingArt() else null
     val woodFilter = if (packedCatalog) remember(bindingArt) {
         val matrix = if (bindingArt != null) ColorMatrix(floatArrayOf(
-            .64f, .18f, .04f, 0f, 0f,
-            .11f, .69f, .04f, 0f, 0f,
-            .09f, .22f, .52f, 0f, 0f,
+            .54f, .20f, .06f, 0f, 0f,
+            .13f, .66f, .06f, 0f, 0f,
+            .10f, .23f, .54f, 0f, 0f,
             0f, 0f, 0f, 1f, 0f
         )) else ColorMatrix().apply { setToSaturation(0.50f) }
         ColorFilter.colorMatrix(matrix)
@@ -353,7 +353,7 @@ internal fun WS16ATModularLibraryScene(
                         }
                         // An entirely empty catalog may show an upcoming
                         // section; never compete with a real player's books.
-                        if (!cabinetPortrait && tier > 0 && pageBooks.isEmpty()) {
+                        if (!packedCatalog && !cabinetPortrait && tier > 0 && pageBooks.isEmpty()) {
                             WS16BIAdaptivePlaque(
                                 label = "Coming soon", title = false, styled = cabinetPortrait,
                                 modifier = Modifier.align(Alignment.TopCenter)

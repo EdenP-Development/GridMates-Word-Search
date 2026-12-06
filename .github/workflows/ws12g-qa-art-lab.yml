@@ -493,6 +493,10 @@ jobs:
             echo 'Playtest launcher artwork entered the release APK.' >&2
             exit 1
           fi
+      - name: Verify shared startup art in the ordinary release APK
+        run: |
+          python3 tools/asset_pipeline/verify_startup_branding_apk.py app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py app/build/outputs/apk/release/app-release-unsigned.apk --absent
       - name: Upload install-over QA Art Lab APK
         uses: actions/upload-artifact@v4
         with:

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.playereden.gridmates.wordsearch.core.BoardFontCollection
 import com.playereden.gridmates.wordsearch.core.BookCatalog
+import com.playereden.gridmates.wordsearch.core.BookJournalTransfer
 import com.playereden.gridmates.wordsearch.core.BookPageSessionCodec
 import com.playereden.gridmates.wordsearch.core.BookProgressCodec
 import com.playereden.gridmates.wordsearch.core.SoloProfile
@@ -47,7 +48,8 @@ internal class GameBackupManager(
     private val solo: SoloStore,
     private val books: () -> BookBackupStores?,
     journalName: String = "gridmates_wordsearch_restore_v1.json",
-    private val allowRestoreWithoutCatalog: Boolean = false
+    private val allowRestoreWithoutCatalog: Boolean = false,
+    private val bookJournalTransfer: BookJournalTransfer? = null
 ) {
     private val journal: AtomicFile
     var needsRecovery by mutableStateOf(false)
@@ -113,11 +115,20 @@ internal class GameBackupManager(
                 portableRestoreJournal = encodeEnvelope(data))
         }
         requireNotNull(library) { "These books are unavailable in this build" }
-        val decodedProgress = BookProgressCodec.decode(library.catalog, progress)
-        val decodedSessions = BookPageSessionCodec.decode(library.catalog, sessions)
-        return GameBackupPreview(raw, profile, progress, sessions,
-            decodedProgress.volumes.values.sumOf { it.completedPageIds.size },
-            decodedSessions.sessions.size, font)
+        fun readBookSave(restored: SoloProfile, bookProgress: ByteArray, bookSessions: ByteArray): GameBackupPreview {
+            val decodedProgress = BookProgressCodec.decode(library.catalog, bookProgress)
+            val decodedSessions = BookPageSessionCodec.decode(library.catalog, bookSessions)
+            return GameBackupPreview(raw, restored, bookProgress, bookSessions,
+                decodedProgress.volumes.values.sumOf { it.completedPageIds.size },
+                decodedSessions.sessions.size, font)
+        }
+        return try {
+            readBookSave(profile, progress, sessions)
+        } catch (invalid: IllegalArgumentException) {
+            val transfer = bookJournalTransfer ?: throw invalid
+            val mapped = transfer.transfer(profile, progress, sessions)
+            readBookSave(mapped.profile, mapped.progress, mapped.sessions)
+        }
     }
 
     /** Called only by the player's confirmation button. Revalidate the raw file. */

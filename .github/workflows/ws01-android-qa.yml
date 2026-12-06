@@ -5,9 +5,14 @@ on:
   workflow_call:
     inputs:
       beta_playtest:
-        description: Build an unsigned playtest from the same assets as Android QA
+        description: Build, verify and seal the signed owner playtest
         type: boolean
         default: false
+    secrets:
+      GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_BASE64:
+        required: false
+      GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_PASSWORD:
+        required: false
   pull_request:
     paths:
       - 'app/**'
@@ -267,6 +272,10 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - name: Core + app unit tests, lint and QA APK
         run: gradle --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin :app:assembleDebug
+      - name: Verify packaged Spudacus and GridMates startup artwork
+        run: |
+          python3 tools/asset_pipeline/verify_startup_branding_apk.py app/build/outputs/apk/debug/app-debug.apk
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py app/build/outputs/apk/debug/app-debug.apk --absent
       - name: Verify stable QA signing certificate for install-over updates
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
@@ -393,24 +402,222 @@ jobs:
           python3 tools/lexicon/build_qa_curation.py
           python3 tools/lexicon/render_qa_runtime.py
           git diff --exit-code -- app/src/debug/java/com/playereden/gridmates/wordsearch/QuickPlayContent.kt core/src/test/resources/reviewed-packs data/lexicon
+      - name: Checkout the pinned Cozy Puzzle tracks for the signed playtest
+        if: ${{ inputs.beta_playtest == true }}
+        uses: actions/checkout@v4
+        with:
+          repository: EdenP-Development/SudokuTogether
+          ref: 8da457b1e6f835a33f1717db5ec03e872109f6a7
+          path: cozy-puzzle-source
+          sparse-checkout: |
+            /design/audio/transfer/
+            /scripts/prepare_beta3_soundtrack.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Assemble the illustrated beta playtest and device fixture
         if: ${{ inputs.beta_playtest == true }}
         shell: bash
         run: |
-          gradle --no-daemon :app:assembleBetaPlaytest :app:assembleDebugAndroidTest
+          (cd cozy-puzzle-source && python3 scripts/prepare_beta3_soundtrack.py)
+          gradle --no-daemon :app:assembleDebugAndroidTest
+          gradle --no-daemon \
+            -PwordSearchCozyPuzzleInput="$GITHUB_WORKSPACE/cozy-puzzle-source/build/beta3-audio-assets/soundtrack" \
+            :app:assembleBetaPlaytest
           mapfile -t apks < <(find app/build/outputs/apk/betaPlaytest -maxdepth 1 -type f -name '*.apk')
           test "${#apks[@]}" -eq 1
           install -D "${apks[0]}" beta-playtest-input/app-unsigned.apk
           install -D app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
             beta-playtest-input/app-debug-androidTest.apk
-      - name: Archive unsigned playtest inputs for the signing job
+      - name: Download the signed QA and Beta 1 baselines
+        if: ${{ inputs.beta_playtest == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 45491802328 --repo "$GITHUB_REPOSITORY" \
+            --name GridMates-WordSearch-Android-QA --dir qa-v120
+          echo '0650e7fc6fb6198e22b20b8f6360c7379fe668a263b4eebb9d522f787b286a09  qa-v120/app-debug.apk' | sha256sum -c
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15004778367/zip" > beta-v126.zip
+          unzip -q beta-v126.zip -d beta-v126
+          echo '99fcbbfd9101e730251dd3c1ce443dcbef1d6e62e07e8f5ebe3401782baf2479  beta-v126/GridMates-WordSearch-Beta1-GridMates-Icon-Playtest.apk' | sha256sum -c
+      - name: Compare packaged art and book previews with signed build 126
+        if: ${{ inputs.beta_playtest == true }}
+        run: |
+          mkdir -p beta-import-report
+          python3 - <<'PY' | tee beta-import-report/qa-assets.txt
+          from zipfile import ZipFile
+
+          with ZipFile('beta-v126/GridMates-WordSearch-Beta1-GridMates-Icon-Playtest.apk') as baseline, ZipFile('beta-playtest-input/app-unsigned.apk') as playtest:
+              assets = {name for name in baseline.namelist() if name.startswith('assets/ws') and not name.endswith('/')}
+              assert len(assets) > 100, 'The source is missing the illustrated QA content'
+              missing = assets.difference(playtest.namelist())
+              assert not missing, f'Playtest is missing QA assets: {sorted(missing)}'
+              changed = sorted(name for name in assets if baseline.read(name) != playtest.read(name))
+              assert not changed, f'Playtest art or puzzle previews differ from signed 126: {changed}'
+              print(f'PASS: All {len(assets)} signed 126 preview assets match the playtest byte for byte.')
+          PY
+        shell: bash
+      - name: Install Android build tools
+        if: ${{ inputs.beta_playtest == true }}
+        run: |
+          sdkmanager_path="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager_path" ]; then
+            sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          test -n "$sdkmanager_path"
+          "$sdkmanager_path" "build-tools;35.0.0"
+      - name: Sign and verify playtest code 127
+        if: ${{ inputs.beta_playtest == true }}
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT_SHA256: c29c0c593ac99ae81b5a5aaf5fca37bbed3bbd419e8f08287296de6681babba3
+        run: |
+          set -euo pipefail
+          umask 077
+          private_dir=$(mktemp -d)
+          trap 'rm -rf -- "$private_dir"' EXIT
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$private_dir/signer.p12"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p beta-playtest
+          apk=beta-playtest/GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk
+          "$tools/zipalign" -P 16 -f 4 beta-playtest-input/app-unsigned.apk "$private_dir/aligned.apk"
+          "$tools/apksigner" sign --ks "$private_dir/signer.p12" --ks-type PKCS12 \
+            --ks-key-alias gridmates-word-search-beta --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false \
+            --out "$apk" "$private_dir/aligned.apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/apksigner" verify --print-certs "$apk" | tee beta-import-report/beta-signer.txt
+          actual=$(sed -n 's/^Signer #[0-9]\+ certificate SHA-256 digest: //p' beta-import-report/beta-signer.txt)
+          test "$actual" = "$EXPECTED_CERT_SHA256"
+          "$tools/aapt" dump badging "$apk" | tee beta-import-report/beta-badging.txt
+          grep -F "name='com.playereden.gridmates.wordsearch.beta' versionCode='127' versionName='0.9.75-beta.1-woodland-music-playtest'" \
+            beta-import-report/beta-badging.txt
+          if grep -Fxq application-debuggable beta-import-report/beta-badging.txt; then
+            echo 'The signed playtest must be non-debuggable.' >&2
+            exit 1
+          fi
+          "$tools/aapt2" dump resources "$apk" > "$private_dir/resources.txt"
+          grep -F 'drawable/ic_wordsearch_owl_foreground' "$private_dir/resources.txt" | tee beta-import-report/launcher-resources.txt
+          grep -F 'drawable/ic_wordsearch_owl_monochrome' "$private_dir/resources.txt" | tee -a beta-import-report/launcher-resources.txt
+          grep -F -A1 'color/wordsearch_launcher_background' "$private_dir/resources.txt" | tee -a beta-import-report/launcher-resources.txt
+          grep -Fi '214f3f' beta-import-report/launcher-resources.txt
+          (cd beta-playtest && sha256sum GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk) | tee beta-import-report/beta-sha256.txt
+      - name: Verify the source illustration and packaged launcher raster
+        if: ${{ inputs.beta_playtest == true }}
+        shell: bash
+        run: |
+          python3 - beta-playtest/GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk <<'PY' | tee beta-import-report/launcher-artwork.txt
+          import hashlib
+          import json
+          from pathlib import Path
+          import sys
+          from xml.etree import ElementTree
+          from zipfile import ZipFile
+
+          manifest = json.loads(Path('design/visual-system/masters/ws-launcher-owl-v1/manifest.json').read_text())
+          for role in ('master', 'foreground', 'monochrome'):
+              asset = manifest[role]
+              source = Path(asset['path']).read_bytes()
+              assert hashlib.sha256(source).hexdigest() == asset['sha256'], asset['path']
+
+          asset = manifest['foreground']
+          assert (asset['width'], asset['height']) == (432, 432)
+          assert (asset['artwork_width'], asset['artwork_height']) == (232, 232)
+          assert (asset['offset_x'], asset['offset_y']) == (100, 100)
+          launcher = ElementTree.parse('app/src/betaPlaytest/res/mipmap-anydpi-v26/ic_launcher.xml')
+          drawable = '{http://schemas.android.com/apk/res/android}drawable'
+          assert launcher.find('background').get(drawable) == '@color/wordsearch_launcher_background'
+          colors = ElementTree.parse('app/src/main/res/values/launcher_colors.xml')
+          assert colors.find('color[@name="wordsearch_launcher_background"]').text == '#214F3F'
+          foreground = Path(asset['path']).read_bytes()
+          with ZipFile(sys.argv[1]) as apk:
+              assert any(
+                  entry.filename.startswith('res/') and entry.file_size == len(foreground)
+                  and apk.read(entry) == foreground
+                  for entry in apk.infolist()
+              ), 'The signed APK does not contain the owl foreground bytes'
+          print('PASS: The original artwork and adaptive layers match their source hashes.')
+          print('PASS: The signed APK contains the exact GridMates launcher export.')
+          PY
+      - name: Verify all six soundtrack tracks in the signed APK
+        if: ${{ inputs.beta_playtest == true }}
+        run: |
+          set -o pipefail
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py \
+            beta-playtest/GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk \
+            | tee beta-import-report/soundtrack.txt
+      - name: Enable Android emulator acceleration for the signed playtest
+        if: ${{ inputs.beta_playtest == true }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify the signed update, Library and Collection
+        if: ${{ inputs.beta_playtest == true }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          avd-name: word-search-beta-playtest
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          script: python3 scripts/ws_beta_playtest_emulator.py
+      - name: Seal the signed APK for owner delivery
+        if: ${{ inputs.beta_playtest == true }}
+        run: |
+          openssl cms -encrypt -aes256 -binary -outform DER \
+            -in beta-playtest/GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk \
+            -out beta-playtest/GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk.cms \
+            tools/ci/word-search-beta127-delivery.pem
+      - name: Archive the sealed playtest
         if: ${{ inputs.beta_playtest == true }}
         uses: actions/upload-artifact@v4
         with:
-          name: GridMates-WordSearch-Beta-Playtest-Inputs
-          path: beta-playtest-input/
+          name: GridMates-WordSearch-Beta1-Woodland-Music-Playtest
+          path: beta-playtest/GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk.cms
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
+      - name: Archive Android playtest verification
+        if: ${{ inputs.beta_playtest == true && always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridMates-WordSearch-Beta1-Woodland-Music-Playtest-Verification
+          path: beta-import-report/
+          retention-days: 14
+      - name: Enable Android acceleration for the startup tests
+        id: startup-test-prep
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          gradle --no-daemon :app:assembleDebugAndroidTest
+      - name: Exercise offline startup and Woodland book restore
+        if: steps.startup-test-prep.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          avd-name: word-search-startup
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          script: python3 scripts/ws_startup_branding_emulator.py
+      - name: Archive startup and Woodland device test results
+        if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridMates-WordSearch-Startup-Verification
+          path: startup-report/
+          retention-days: 14
       - name: Prepare WS42 device tests and v103 baseline
         id: ws42-prep
         if: ${{ (github.head_ref || github.ref_name) == 'feature/ws42-handset-polish-2026-11-17' }}
@@ -1470,3 +1677,23 @@ jobs:
             core/build/ws56-bookwide-word-frequency.tsv
           if-no-files-found: error
           retention-days: 30
+      - name: Checkout exact Cozy Puzzle recovery source for internal packaging QA
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        uses: actions/checkout@v4
+        with:
+          repository: EdenP-Development/SudokuTogether
+          ref: 8da457b1e6f835a33f1717db5ec03e872109f6a7
+          path: cozy-puzzle-source
+          sparse-checkout: |
+            /design/audio/transfer/
+            /scripts/prepare_beta3_soundtrack.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Verify the opt-in soundtrack APK after the ordinary artifacts are archived
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        run: |
+          (cd cozy-puzzle-source && python3 scripts/prepare_beta3_soundtrack.py)
+          gradle --no-daemon \
+            -PwordSearchCozyPuzzleInput="$GITHUB_WORKSPACE/cozy-puzzle-source/build/beta3-audio-assets/soundtrack" \
+            :app:assembleDebug
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py app/build/outputs/apk/debug/app-debug.apk
