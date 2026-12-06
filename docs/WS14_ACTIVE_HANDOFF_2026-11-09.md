@@ -1,6 +1,8 @@
 # Word Search illustrated bookcase polish
 
-Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from the bookcase pass. It started from product audit source `d16d00a730a178c445a8118d774d1c74cbbc6a47`. The packed Library uses quieter wood and decorative shelf bindings. Signed 127 at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a` is the owner fallback. Check the Android QA run for this source, then compare the one-, two-, and three-volume cabinet captures. [Pass record](devlog/2026-12-06_WORD_SEARCH_BOOKCASE_VISUAL_POLISH.md)
+[Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) contains the visual polish at `dcd13b384b2854fe22ea3d57b62b438eaea49fb0`. Android QA and release isolation passed. One, two and three volumes render with quiet decorative bindings in unfilled slots. Android verified book selection, 200% text and subsequent cabinet paging. Signed 127 at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a` is the owner fallback. [Pass record](devlog/2026-12-06_WORD_SEARCH_BOOKCASE_VISUAL_POLISH.md) · [Emulator captures](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47671350246/artifacts/15997765606)
+
+Carry the new presentation into the public Woodland edition, where its save mappings and shipped assets can be verified together. The next art review should compare vertical shelf spacing and continuity from Home to Library, book details and the board.
 
 # Word Search Beta 1 product audit
 
