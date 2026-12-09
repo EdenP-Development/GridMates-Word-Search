@@ -1,0 +1,33 @@
+"""Run offline startup, Woodland backup and illustrated Library acceptance."""
+
+from pathlib import Path
+
+import ws_beta_import_emulator as device
+
+
+def main():
+    device.REPORT = Path("startup-report")
+    device.REPORT.mkdir(exist_ok=True)
+    device.adb("install", "app/build/outputs/apk/debug/app-debug.apk")
+    device.adb("install", "-t", device.TEST_APK)
+    device.adb("shell", "svc", "wifi", "disable")
+    device.adb("shell", "svc", "data", "disable")
+    device.instrument("StartupBrandingAndroidTest", 5)
+    print("PASS: 5 Android startup overlay tests with Wi-Fi and mobile data disabled.")
+    device.instrument("WoodlandOpeningRestoreAndroidTest", 1)
+    print("PASS: Woodland opening chapter backup restored with its candidate IDs and one award.")
+    for case in (
+        "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations",
+        "packedCaseShowsAllThreeBooksAndSceneryAtLargeText",
+        "packedCaseSwipesToMorePlayableBooks",
+    ):
+        device.instrument(f"QaActualBookcaseAndroidTest#{case}", 1)
+    for name in ("bookcase-one-volume.png", "bookcase-two-volumes.png", "bookcase-three-volumes.png"):
+        screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
+        assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
+        (device.REPORT / name).write_bytes(screenshot)
+    print("PASS: Illustrated Library placeholder slots, 200% text and paging work offline.")
+
+
+if __name__ == "__main__":
+    main()

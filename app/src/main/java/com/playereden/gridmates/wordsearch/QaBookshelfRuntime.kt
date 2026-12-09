@@ -29,6 +29,7 @@ internal class QaBookshelfRuntime(
 
     private val applicationContext = context.applicationContext
     val enabled: Boolean = BookQaPilot.enabled
+    val publicEdition: Boolean = BookQaPilot.publicEdition
 
     private val originalCatalog by lazy {
         if (enabled) BookQaPilot.catalog() else BookCatalog()
@@ -49,6 +50,9 @@ internal class QaBookshelfRuntime(
     val shelf by lazy { BookShelfPresentation(catalog, BookQaPilot.editorialBookIds) }
 
     companion object {
+        internal const val PUBLIC_PROGRESS = "gridmates_wordsearch_book_progress_v1.dat"
+        internal const val PUBLIC_SESSIONS = "gridmates_wordsearch_book_sessions_v1.dat"
+
         fun installed(context: Context) = QaBookshelfRuntime(
             context,
             chapterProgress = "gridmates_wordsearch_ws66_v110_qa_progress_v1.dat",
@@ -96,11 +100,15 @@ internal class QaBookshelfRuntime(
     }
 
     val progressStore: BookLibraryStore? by lazy {
-        if (enabled) copiedProgress() else null
+        if (!enabled) null
+        else if (publicEdition) BookLibraryStore(applicationContext, catalog, PUBLIC_PROGRESS)
+        else copiedProgress()
     }
 
     private val pendingSessions = lazy {
-        if (enabled) copiedSessions() else null
+        if (!enabled) null
+        else if (publicEdition) BookPageSessionStore(applicationContext, catalog, PUBLIC_SESSIONS)
+        else copiedSessions()
     }
 
     val sessionStore: BookPageSessionStore?

@@ -28,6 +28,7 @@ import com.playereden.gridmates.wordsearch.core.WordSearchGeneratorV5
  */
 internal object BookQaPilot {
     const val enabled = true
+    const val publicEdition = false
     private const val gardenId = "garden-qa-volume-one"
     private const val woodlandId = "woodland-qa-volume-one"
     val editorialBookIds = setOf(Ws57WoodlandPreview.BOOK_ID,

@@ -1,0 +1,96 @@
+package com.playereden.gridmates.wordsearch
+
+import androidx.test.platform.app.InstrumentationRegistry
+import com.playereden.gridmates.wordsearch.core.BookCatalog
+import com.playereden.gridmates.wordsearch.core.BookChapter
+import com.playereden.gridmates.wordsearch.core.BookJournalTransfer
+import com.playereden.gridmates.wordsearch.core.BookPageAddress
+import com.playereden.gridmates.wordsearch.core.BookPageSessionRules
+import com.playereden.gridmates.wordsearch.core.BookProgressRules
+import com.playereden.gridmates.wordsearch.core.ClaimStatus
+import com.playereden.gridmates.wordsearch.core.PuzzleBook
+import com.playereden.gridmates.wordsearch.core.WordTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WoodlandOpeningRestoreAndroidTest {
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private inner class Saves(val name: String, val catalog: BookCatalog) {
+        val solo = SoloStore(context, "${name}_solo.json")
+        val progress = BookLibraryStore(context, catalog, "${name}_books.dat")
+        val sessions = BookPageSessionStore(context, catalog, "${name}_sessions.dat")
+
+        fun backups(transfer: BookJournalTransfer? = null) = GameBackupManager(
+            context, solo, books = { BookBackupStores(catalog, progress, sessions) },
+            journalName = "${name}_restore.json", bookJournalTransfer = transfer
+        )
+    }
+
+    @Test fun openingChapterRestoresWithItsNewIdsAndTheSameAward() {
+        val legacy = QaBookshelfRuntime.installed(context).catalog
+        val oldBook = "woodland-qa-volume-one"
+        val oldFirst = requireNotNull(legacy.page(oldBook, "woodland-qa-page-one"))
+        val oldSecond = requireNotNull(legacy.page(oldBook, "woodland-qa-page-two"))
+        assertEquals("c69379c39ac14728774daf13d24d59448f096a86ad7a32b9d8695348bdb416e7", oldFirst.boardSha256)
+        assertEquals("3b466946f356cd54384b1b4b61799fac2a130f6f95cb87812d14f10cb5096117", oldSecond.boardSha256)
+        val newBook = "woodland-volume-one"
+        val newFirst = "woodland-getting-started-1"
+        val newSecond = "woodland-getting-started-2"
+        val candidate = BookCatalog(listOf(PuzzleBook(newBook, "Woodland", 1, WordTheme.WOODLAND,
+            listOf(BookChapter("woodland-getting-started", "Getting Started", listOf(
+                oldFirst.copy(id = newFirst, lexiconVersion = "woodland-opening-v1"),
+                oldSecond.copy(id = newSecond, lexiconVersion = "woodland-opening-v1")
+            )))
+        )))
+        val transfer = BookJournalTransfer(legacy, candidate, mapOf(
+            BookPageAddress(oldBook, oldFirst.id) to BookPageAddress(newBook, newFirst),
+            BookPageAddress(oldBook, oldSecond.id) to BookPageAddress(newBook, newSecond)
+        ))
+
+        val prefix = "woodland_restore_${System.nanoTime()}"
+        try {
+            val from = Saves("${prefix}_old", legacy)
+            val to = Saves("${prefix}_new", candidate)
+            from.solo.updateDisplayName("Woodland Test Reader")
+            val complete = BookPageSessionRules.puzzle(legacy, oldBook, oldFirst.id)
+            assertTrue(from.progress.recordCompletion(oldBook, oldFirst.id, complete,
+                complete.targets.map { it.id }.toSet()))
+            assertTrue(from.progress.bookmark(oldBook, oldSecond.id))
+            assertTrue(from.solo.syncBookRewards(legacy, from.progress.progress))
+            assertEquals(1, from.solo.profile.bookCompletions)
+            assertTrue(from.sessions.open(oldBook, oldSecond.id))
+            val word = BookPageSessionRules.puzzle(legacy, oldBook, oldSecond.id).targets.first()
+            assertEquals(ClaimStatus.FOUND, from.sessions.claim(oldBook, oldSecond.id,
+                word.positions.first(), word.positions.last()).status)
+            requireNotNull(from.sessions.hint(oldBook, oldSecond.id))
+            assertTrue(from.sessions.tick(oldBook, oldSecond.id, 23))
+            val originalPage = requireNotNull(from.sessions.session(oldBook, oldSecond.id))
+            val raw = from.backups().exportBackup()
+
+            val manager = to.backups(transfer)
+            val preview = manager.previewBackup(raw)
+            assertEquals(1, preview.completedPages)
+            assertEquals(1, preview.savedPages)
+            assertTrue(manager.restoreBackup(raw))
+            assertFalse(manager.needsRecovery)
+
+            val reopened = Saves(to.name, candidate)
+            assertEquals(setOf(newFirst), reopened.progress.progress.volumes[newBook]?.completedPageIds)
+            assertEquals(newSecond, BookProgressRules.continuePage(candidate, reopened.progress.progress,
+                newBook, reopened.sessions.startedPageIds(newBook))?.id)
+            assertEquals(originalPage.copy(bookId = newBook, pageId = newSecond),
+                reopened.sessions.session(newBook, newSecond))
+            assertTrue(reopened.solo.syncBookRewards(candidate, reopened.progress.progress))
+            assertEquals(listOf(from.solo.profile.bookAwards.single().copy(bookId = newBook, pageId = newFirst)),
+                reopened.solo.profile.bookAwards)
+            assertEquals(from.solo.profile.active, reopened.solo.profile.active)
+            assertEquals(from.solo.profile.identity, reopened.solo.profile.identity)
+            assertEquals(raw, Saves(from.name, legacy).backups().exportBackup())
+        } finally {
+            context.filesDir.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+        }
+    }
+}

@@ -1,3 +1,45 @@
+# Word Search regular-chat handoff
+
+Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from `4d35ec3d9462f32503fa55a111f5100597db4a01`. Signed 127 is the owner baseline. The last cabinet evidence is the passing [Android QA and capture run](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47671350246/artifacts/15997765606) at `dcd13b384b2854fe22ea3d57b62b438eaea49fb0`. The owner wants neighboring spine artwork nearly touching, with decorative bindings and clear book tap areas. The next regular-chat task is integrating the reviewed Woodland edition and exact mappings in the public variant. For the next Work visual pass use the [development and art handoff](devlog/2026-12-06_WORD_SEARCH_REGULAR_CHAT_HANDOFF.md).
+
+# Word Search illustrated bookcase polish
+
+[Draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) contains the visual polish at `dcd13b384b2854fe22ea3d57b62b438eaea49fb0`. Android QA and release isolation passed. One, two and three volumes render with quiet decorative bindings in unfilled slots. Android verified book selection, 200% text and subsequent cabinet paging. Signed 127 at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a` is the owner fallback. [Pass record](devlog/2026-12-06_WORD_SEARCH_BOOKCASE_VISUAL_POLISH.md) · [Emulator captures](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47671350246/artifacts/15997765606)
+
+Carry the new presentation into the public Woodland edition, where its save mappings and shipped assets can be verified together. The next art review should compare vertical shelf spacing and continuity from Home to Library, book details and the board.
+
+# Word Search Beta 1 product audit
+
+Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) after the audit of source `252b78488ab502626d6ab1453ac104fba6d59055`. Both standard runs passed. Signed 127 at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a` remains the cumulative owner playtest, with 126 retained as the archived predecessor. [Signing receipt](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020) · [Audit](audits/2026-12-06_BETA1_PRODUCT_AND_REPLAY_AUDIT.md) · [Pass record](devlog/2026-12-06_WORD_SEARCH_BETA1_PRODUCT_AUDIT.md)
+
+First wire the reviewed Woodland catalog and exact page mappings through the release variant, with a signed build above 127 and real install-over rehearsal. The audit sequences mixed Quick Play, a versioned Daily, Garden review and targeted visuals after this. Phone listening, public Together scope, rights and final itch acceptance are still open.
+
+# Word Search Woodland catalog review and soundtrack playtest
+
+Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) on `feature/shared-startup-branding-2026-11-25`. Build 127 passed signing and the 126 install-over at `19f873ddcd67e66a4c97d2185de5c8cc2dcf2c3a`. The follow-up `b63fecba54211da5b32f7e1bc80ad719f3911de7` checks all 21 proposed public page mappings and adds the itch draft. The prior signed 126 is the archived recovery baseline. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_CATALOG_AND_OWNER_PLAYTEST.md) · [Signing run](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020) · [Device evidence](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47577101020/artifacts/15957097901)
+
+Wire the reviewed Woodland edition into the public catalog with the pinned page mappings and edition-sized album goals. Use code 128 or higher for the eventual public candidate and verify migration over both 126 and 127. The owner handset listening and upgrade checks are open.
+
+# Word Search Woodland opening and Cozy Puzzle music
+
+Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from verified source `95641a566306d5bedce95f5960e8b0ed66e574db`. Android 35 passed the Woodland restore and shared startup tests. The opt-in build verified all six packaged Cozy Puzzle tracks, and the ordinary release package passed its isolation checks. Signed build 126 is the owner-playtest fallback. [Pass record](devlog/2026-12-05_WORD_SEARCH_WOODLAND_OPENING_AND_MUSIC.md)
+
+Select the full Woodland launch catalog, then wire its approved boards and artwork into the public release target. Rehearse a signed install-over above 126 and listen to the soundtrack on the owner handset. [Beta 1 readiness](BETA1_ITCH_READINESS.md)
+
+# Word Search Beta 1 soundtrack and scope review
+
+Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from verified runtime source `0f66be0a5e28784d5e8d92293f934252a2149201`. Android QA and release isolation passed in the prior startup pass. This review links the six exact Cozy Puzzle tracks and the current hub requirements to the [Beta 1 plan](BETA1_ITCH_READINESS.md). [Audit record](devlog/2026-12-05_WORD_SEARCH_BETA1_SOUNDTRACK_SCOPE_AUDIT.md)
+
+Build 126 is the last signed owner playtest, with its verified 125 → 126 save upgrade and archived bytes. Begin with a reviewed Woodland opening chapter and a safe public-page mapping. Prepare music alongside this. The public Together choice still needs the owner, with the complete current feature set represented in owner QA. After choosing the scope, validate an exact signed candidate above code 126 in a handset upgrade and publish only after owner approval.
+
+# Word Search Beta 1 hub alignment
+
+Continue [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) on `feature/shared-startup-branding-2026-11-25` at verified source `0f66be0a5e28784d5e8d92293f934252a2149201`. It includes the signed build 126 source from [draft #199](https://github.com/EdenP-Development/GridMates-Word-Search/pull/199) and resolves the startup task's Kotlin imports and generated-assets dependencies. The exact two hub logo files passed both QA and ordinary release package checks. Five Android 35 overlay cases passed with Wi-Fi and mobile data disabled. [Current receipt](devlog/2026-12-05_WORD_SEARCH_BETA1_HUB_ALIGNMENT.md) · [Device report](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47551774205/artifacts/15945884430) · [Art isolation](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47551774159)
+
+Signed build 126 remains the owner playtest with verified save continuity. Its private archive and evidence retrieval are recorded in the hub. The startup APK in the Android QA run is a separate code-120 QA build for this source. Owner handset timing and a new signed beta upgrade rehearsal remain open. [Build 126 ZIP](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/45577040557/artifacts/15004778367) · [Hub registry](https://github.com/EdenP-Development/Eden-Development-Standards/blob/main/APP_REGISTRY.json)
+
+Next, select the reviewed illustrated Beta 1 catalog and pin its public book and page manifests. Use the [Beta 1 readiness checklist](BETA1_ITCH_READINESS.md) for approved assets, save mapping, handset checks, and the itch release package.
+
 # Word Search GridMates launcher standard
 
 Resume [draft #199](https://github.com/EdenP-Development/GridMates-Word-Search/pull/199) on `ci/word-search-beta-signing`, verified source `96d03402ee8249a9dfd62304d334ad370925caf9`. Signed Beta 1 build 126 uses the illustrated Sudoku-derived standard from the hub. Its owl foreground has 232 × 232 px of artwork at (100, 100) on the 432 px adaptive canvas, with the shared `#214F3F` surround. [GridMates standard](https://github.com/EdenP-Development/Eden-Development-Standards/blob/9821e84330057c7744ff0f84ae3e85d380445c57/branding/gridmates/app-icons/v1.0/README.md) · [Pinned artwork manifest](https://github.com/EdenP-Development/GridMates-Word-Search/blob/96d03402ee8249a9dfd62304d334ad370925caf9/design/visual-system/masters/ws-launcher-owl-v1/manifest.json) · [Pass record](devlog/2026-11-25_WORD_SEARCH_GRIDMATES_LAUNCHER_STANDARD.md)

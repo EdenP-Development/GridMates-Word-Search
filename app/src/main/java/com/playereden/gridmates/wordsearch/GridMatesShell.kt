@@ -32,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,8 @@ internal fun GridMatesShell(
     soloStore: SoloStore, nearbyRooms: NearbyRoomViewModel,
     qaBookshelf: QaBookshelfRuntime? = null,
     displayMode: DisplayMode = DisplayMode.STANDARD,
+    music: CozyPuzzleMusic? = null,
+    musicReady: Boolean = false,
     onDisplayModeChange: (DisplayMode) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -82,6 +85,13 @@ internal fun GridMatesShell(
             },
             allowRestoreWithoutCatalog = !qa.enabled
         )
+    }
+    val allowMusic = musicReady && !backups.needsRecovery
+    if (music != null) {
+        DisposableEffect(music, allowMusic) {
+            music.setAllowed(allowMusic)
+            onDispose { music.setAllowed(false) }
+        }
     }
     if (backups.needsRecovery) {
         BackHandler { /* Finish the multi-file restore before allowing play. */ }
@@ -383,6 +393,7 @@ internal fun GridMatesShell(
                             { pageName = Page.ART_LAB.name }
                         } else null,
                         displayMode = displayMode,
+                        music = music,
                         onDisplayModeChange = onDisplayModeChange
                     )
                     if (GridMatesDevTools.available) {
