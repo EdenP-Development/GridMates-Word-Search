@@ -96,7 +96,10 @@ class ForestDiscoveriesEditorialContract(unittest.TestCase):
                                       (5,0,0),(6,10,3),(7,20,0)]:
             self.assertEqual(prior,len(old[8]&old[chapter]))
             self.assertEqual(current,len(new[8]&new[chapter]))
-        self.assertIn("const val enabled = false",RELEASE.read_text())
+        self.assertIn("fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog", RELEASE.read_text())
+        self.assertNotIn("Ws57WoodlandPreview", RELEASE.read_text())
+        self.assertNotIn("Ws66ChapterPreview", RELEASE.read_text())
+        self.assertNotIn("Ws73VarietyPreview", RELEASE.read_text())
         self.assertIn('volume("woodland", "Woodland", WordTheme.WOODLAND, 171L)',
                       PILOT.read_text())
         test=KOTLIN.read_text()
