@@ -13,6 +13,7 @@ import com.playereden.gridmates.wordsearch.core.BookPageAward
  */
 internal object BookQaPilot {
     const val enabled = true
+    const val publicEdition = true
     val editorialBookIds = emptySet<String>()
     fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog
     @Suppress("UNUSED_PARAMETER")
