@@ -79,7 +79,10 @@ class QuietClearingsSourceGuard(unittest.TestCase):
                 (len(before[7]&before[chapter]),len(new[7]&new[chapter])))
     def test_runtime_and_independent_report_isolation(self):
         release=(ROOT/"app/src/release/java/com/playereden/gridmates/wordsearch/BookQaPilot.kt").read_text()
-        self.assertIn("const val enabled = false",release)
+        self.assertIn("fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog", release)
+        self.assertNotIn("Ws57WoodlandPreview", release)
+        self.assertNotIn("Ws66ChapterPreview", release)
+        self.assertNotIn("Ws73VarietyPreview", release)
         k=KOTLIN.read_text()
         for name in ("WordSearchGeneratorV5.generate(",
                      "BookPageSessionRules.puzzle(", "BookBoardDigest.sha256(",
