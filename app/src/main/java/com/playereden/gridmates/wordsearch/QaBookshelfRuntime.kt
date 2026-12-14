@@ -1,6 +1,12 @@
 package com.playereden.gridmates.wordsearch
 
 import android.content.Context
+import android.util.AtomicFile
+import com.playereden.gridmates.wordsearch.core.BookJournalTransfer
+import com.playereden.gridmates.wordsearch.core.BookProgressCodec
+import com.playereden.gridmates.wordsearch.core.BookPageSessionCodec
+import com.playereden.gridmates.wordsearch.core.BookLibraryProgress
+import com.playereden.gridmates.wordsearch.core.BookPageSessionJournal
 import com.playereden.gridmates.wordsearch.core.BookCatalog
 import java.io.File
 
@@ -113,6 +119,45 @@ internal class QaBookshelfRuntime(
 
     val sessionStore: BookPageSessionStore?
         get() = pendingSessions.value
+
+    fun editionMigration(solo: SoloStore): GameBackupManager = GameBackupManager(
+        applicationContext, solo,
+        books = { BookBackupStores(catalog, requireNotNull(progressStore), requireNotNull(sessionStore)) },
+        journalName = "gridmates_wordsearch_woodland_migration_v1.json",
+        bookJournalTransfer = BookJournalTransfer.reviewedWoodland(), editionMigration = true
+    )
+
+    fun migrateEdition(manager: GameBackupManager): Boolean = manager.migrateEdition(
+        readLegacy = {
+            val progress = listOfNotNull(varietyProgress, chapterProgress, previewProgress, previousProgress)
+                .firstOrNull(::alreadySaved)
+            val sessions = listOfNotNull(varietySessions, chapterSessions, previewSessions, previousSessions)
+                .firstOrNull(::alreadySaved)
+            if (progress == null && sessions == null) null
+            else Pair(
+                progress?.let { readLegacyJournal(it, BookProgressCodec.MAX_BYTES) }
+                    ?: BookProgressCodec.encode(catalog, BookLibraryProgress()),
+                sessions?.let { readLegacyJournal(it, BookPageSessionCodec.MAX_BYTES) }
+                    ?: BookPageSessionCodec.encode(catalog, BookPageSessionJournal())
+            )
+        },
+        destinationExists = { alreadySaved(PUBLIC_PROGRESS) || alreadySaved(PUBLIC_SESSIONS) }
+    )
+
+    private fun readLegacyJournal(name: String, limit: Int): ByteArray {
+        val atomic = AtomicFile(File(applicationContext.filesDir, name))
+        return atomic.openRead().use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(output.size() + count <= limit) { "Legacy journal exceeds its size limit" }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+    }
 
     fun syncBookRewards(solo: SoloStore): Boolean {
         if (!enabled) return true
