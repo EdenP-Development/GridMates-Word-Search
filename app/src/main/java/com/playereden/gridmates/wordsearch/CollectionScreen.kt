@@ -761,9 +761,9 @@ internal fun Ws29AchievementMedal(id: String, earned: Boolean, size: Dp = 66.dp)
     // Native paths avoid system emoji glyphs: Android rendered the *locked*
     // Today Counts sun bright orange while other locked motifs were muted.
     val motif = when (id) {
-        "one_daily", "seven_dailies" -> "sun"
-        "no_hints", "hard_solo", ActivityAlbumRules.ALL_SIZES -> "sparkle"
-        "all_themes" -> "flower"
+        "one_daily", "seven_dailies", "woodland-trailhead" -> "sun"
+        "no_hints", "hard_solo", ActivityAlbumRules.ALL_SIZES, "woodland-first-volume" -> "sparkle"
+        "all_themes", "woodland-neighbors" -> "flower"
         else -> "star"
     }
     Box(Modifier.size(size).testTag("ws29-achievement-medal-" + id),
@@ -783,7 +783,7 @@ internal fun Ws29AchievementMedal(id: String, earned: Boolean, size: Dp = 66.dp)
         }
         // WS31: milestone medals receive a restrained engraved wreath/rim.
         // Decorative only; earned state still comes exclusively from profile data.
-        if (id in setOf("twenty_puzzles", "seven_dailies", "hard_solo", "all_themes")) {
+        if (id in setOf("twenty_puzzles", "seven_dailies", "hard_solo", "all_themes", "woodland-first-volume")) {
             Ws31MilestoneEngraving(
                 earned = earned,
                 modifier = Modifier.size(size * (53f / 66f))

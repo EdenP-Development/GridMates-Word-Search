@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -32,6 +35,28 @@ class Ws72HomeFitAndroidTest {
     private val scroll get() = compose.onNodeWithTag("home-mode-scroll")
     private val daily get() = compose.onNodeWithTag("ws16-action-daily")
     private val together get() = compose.onNodeWithTag("ws16-action-together")
+
+    @Test fun originalBooksShareOneHomePager() {
+        compose.waitUntil(timeoutMillis = 30_000) {
+            compose.onAllNodes(hasTestTag("ws16-selected-book")).fetchSemanticsNodes().isNotEmpty()
+        }
+        val next = compose.onNodeWithTag("ws16-carousel-next")
+        val previous = compose.onNodeWithTag("ws16-carousel-prev")
+        val title = compose.onNodeWithTag("ws16-selected-book")
+        title.assertTextContains("Woodland", substring = true)
+        next.assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        title.assertTextContains("Space", substring = true)
+        next.performClick()
+        compose.waitForIdle()
+        title.assertTextContains("Garden", substring = true)
+        repeat(2) {
+            previous.performClick()
+            compose.waitForIdle()
+        }
+        title.assertTextContains("Woodland", substring = true)
+        recordLayout("original-books")
+    }
 
     @Test fun captureV114Home() {
         checkDisplay(360, 1f)

@@ -23,14 +23,20 @@ def main():
     for case in (
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations",
         "packedCaseShowsAllThreeBooksAndSceneryAtLargeText",
+        "shortCabinetPairsTheLowerCovers",
         "packedCaseSwipesToMorePlayableBooks",
     ):
         device.instrument(f"QaActualBookcaseAndroidTest#{case}", 1)
-    for name in ("bookcase-one-volume.png", "bookcase-two-volumes.png", "bookcase-three-volumes.png", "bookcase-large-type.png"):
+    for name in ("bookcase-one-volume.png", "bookcase-two-volumes.png", "bookcase-three-volumes.png", "bookcase-large-type.png", "bookcase-short.png"):
         screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
         (device.REPORT / name).write_bytes(screenshot)
     print("PASS: Illustrated Library placeholder slots, 200% text and paging work offline.")
+    device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
+    for name in ("ws72-original-books.png", "ws72-original-books.txt"):
+        data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
+        assert data, f"Missing Home evidence {name}"
+        (device.REPORT / name).write_bytes(data)
 
 
 if __name__ == "__main__":

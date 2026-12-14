@@ -55,18 +55,6 @@ internal object BookQaPilot {
         starterPages(prefix) + "$prefix-qa-page-three" +
             (3..8).flatMap { chapter -> (1..3).map { "$prefix-qa-v5-ch$chapter-page$it" } }
 
-    private val gardenGoals by lazy {
-        val starterPages = starterPages("garden")
-        val editionPages = originalEditionPages("garden")
-        val visitors = (1..3).mapTo(linkedSetOf()) { "garden-qa-v5-ch5-page$it" }
-        listOf(
-            BookAlbumGoal("garden-first-bloom", "First Bloom", "Finish any Garden page", editionPages, 1),
-            BookAlbumGoal("garden-new-shoots", "New Shoots", "Finish the Getting Started chapter", starterPages),
-            BookAlbumGoal("garden-visitors", "Garden Visitors", "Finish the Garden Visitors chapter", visitors),
-            BookAlbumGoal("garden-full-bloom", "In Full Bloom", "Finish all 21 Garden pages", editionPages)
-        )
-    }
-
     private val woodlandGoals by lazy {
         val birdsong = (1..3).flatMap { page ->
             listOf("woodland-qa-v5-ch5-page$page", "ws57-woodland-qa-ch5-page$page")
@@ -99,8 +87,10 @@ internal object BookQaPilot {
         awards: List<BookPageAward>
     ): Map<String, BookAlbumProgress> = listOfNotNull(
         BookAlbumRules.progress(catalog, woodlandId, woodlandGoals, awards,
-            journal, shelf.editionIds(woodlandId)),
-        BookAlbumRules.progress(catalog, gardenId, gardenGoals, awards)
+            journal, shelf.editionIds(woodlandId))
+            ?: BookAlbumRules.originalEdition(catalog, woodlandId, journal, awards),
+        BookAlbumRules.originalEdition(catalog, gardenId, journal, awards),
+        BookAlbumRules.originalEdition(catalog, "space-qa-volume-one", journal, awards)
     ).associateBy { it.bookId }
 
     private fun buildCatalog(): BookCatalog {

@@ -270,11 +270,11 @@ private fun LibraryBindingTitle(title: String, bindingWidth: Dp) {
 }
 
 
-/** A single display copy above two smaller books. Empty positions contain
+/** One volume per tall tier, with a paired lower bay on short cabinets. Empty positions contain
  * only unlettered leather. All destinations use the original catalog ID. */
 @Composable
 internal fun DisplayBookShelf(
-    books: List<PuzzleBook>, art: LibraryBindingArt, tier: Int, height: Dp,
+    books: List<PuzzleBook>, art: LibraryBindingArt, tier: Int, paired: Boolean, height: Dp,
     onBookSelected: (String) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)
@@ -283,24 +283,15 @@ internal fun DisplayBookShelf(
         val usable = (maxHeight - 8.dp).coerceAtLeast(48.dp)
         // Preserve the original 480 x 640 proportions. The covers have a
         // transparent top margin. Anchor the visible bottom on the wood.
-        val coverWidth = minOf(usable * .83f, bay * (if (tier == 0) .67f else .49f))
-        val flank = (bay - coverWidth * (if (tier == 0) 1 else 2)) / 2
-        Canvas(Modifier.matchParentSize()) {
-            // Reflected light below the crown, with darker recessed corners.
-            drawRect(Brush.radialGradient(
-                listOf(Color(0x55FFBC57), Color.Transparent),
-                center = Offset(size.width / 2, size.height * .08f),
-                radius = size.width * .60f))
-            drawRect(Brush.horizontalGradient(
-                0f to Color(0xA01F0B03), .12f to Color.Transparent,
-                .88f to Color.Transparent, 1f to Color(0xA01F0B03)))
-            drawRect(Brush.verticalGradient(
-                0f to Color(0x451B0A04), .16f to Color.Transparent,
-                .72f to Color.Transparent, 1f to Color(0x781B0A04)))
-        }
+        val coverWidth = minOf(usable * .83f, bay * (if (paired) .49f else .67f))
+        val flank = (bay - coverWidth * (if (paired) 2 else 1)) / 2
+        // Stagger alternate covers by one binding without moving any slot
+        // when the number of available titles changes.
+        val shift = if (paired || tier == 0 || flank < 38.dp) 0.dp
+            else minOf(flank * .43f, usable * .22f) * (if (tier == 1) -1 else 1)
         Row(Modifier.align(Alignment.BottomCenter), verticalAlignment = Alignment.Bottom) {
-            DisplayFill(art, flank, usable, tier * 5, "display-left-$tier")
-            repeat(if (tier == 0) 1 else 2) { slot ->
+            DisplayFill(art, flank + shift, usable, tier * 5, "display-left-$tier")
+            repeat(if (paired) 2 else 1) { slot ->
                 val book = books.getOrNull(slot)
                 if (book == null) {
                     DisplayFill(art, coverWidth, usable, 1 + slot * 3, "display-blank-$tier-$slot")
@@ -333,7 +324,7 @@ internal fun DisplayBookShelf(
                     }
                 }
             }
-            DisplayFill(art, flank, usable, tier * 5 + 2, "display-right-$tier")
+            DisplayFill(art, flank - shift, usable, tier * 5 + 2, "display-right-$tier")
         }
     }
 }
@@ -344,7 +335,7 @@ private fun DisplayFill(art: LibraryBindingArt, width: Dp, height: Dp, seed: Int
         Box(Modifier.width(width))
         return
     }
-    val count = (width.value / (height.value * .21f)).roundToInt().coerceIn(1, 8)
+    val count = (width.value / (height.value * .22f)).roundToInt().coerceIn(1, 8)
     val lane = width / count
     Row(Modifier.width(width).testTag(tag), verticalAlignment = Alignment.Bottom) {
         repeat(count) { i ->

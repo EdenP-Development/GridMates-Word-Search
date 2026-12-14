@@ -196,6 +196,7 @@ internal fun WS16ATModularLibraryScene(
             maxWidth - leftWidth - rightWidth >= 164.dp && maxHeight >= 560.dp &&
             maxHeight >= maxWidth && books.all { it.theme in bindingArt.covers }
         val tierCount = when {
+            displayBooks && maxHeight >= 665.dp -> 3
             displayBooks -> 2
             maxHeight < 480.dp -> 1
             // WS16BI: third tier ONLY when each book remains tall enough.
@@ -289,7 +290,8 @@ internal fun WS16ATModularLibraryScene(
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize()
-                .padding(start = leftWidth, end = rightWidth,
+                .padding(start = if (displayBooks) leftWidth * .82f else leftWidth,
+                    end = if (displayBooks) rightWidth * .82f else rightWidth,
                     top = stageTop, bottom = stageBottom)
                 .testTag("ws16at-bookcase-pages")
         ) { page ->
@@ -302,7 +304,8 @@ internal fun WS16ATModularLibraryScene(
                 repeat(tierCount) { tier ->
                     val shelfIndex = page * tierCount + tier
                     val shelfBooks = if (displayBooks) {
-                        if (tier == 0) pageBooks.take(1) else pageBooks.drop(1)
+                        if (tierCount == 3) pageBooks.drop(tier).take(1)
+                        else if (tier == 0) pageBooks.take(1) else pageBooks.drop(1)
                     } else if (balancedSparseLayout) {
                         val topBooks = (pageBooks.size + 1) / 2
                         if (tier == 0) pageBooks.take(topBooks) else pageBooks.drop(topBooks)
@@ -311,7 +314,7 @@ internal fun WS16ATModularLibraryScene(
                     Box(Modifier.fillMaxWidth().height(tierHeight)
                         .testTag("ws16at-movable-shelf-$shelfIndex")) {
                         if (displayBooks && bindingArt != null) {
-                            DisplayBookShelf(shelfBooks, bindingArt, tier,
+                            DisplayBookShelf(shelfBooks, bindingArt, tier, tierCount == 2 && tier == 1,
                                 (tierHeight - shelfContactDepth).coerceAtLeast(54.dp),
                                 onBookSelected)
                         } else if (bindingArt != null) {

@@ -40,6 +40,32 @@ class BookJournalTransfer private constructor(
 
     data class Result(val profile: SoloProfile, val progress: ByteArray, val sessions: ByteArray)
 
+    /**
+     * Prepare an additive edition restore in memory. The caller supplies a
+     * mapping for dormant volumes ONLY and the current profile, never the
+     * profile from the stale backup. Do not resolve conflicts by recency:
+     * a newer bookmark can point to an earlier page. No storage is written.
+     */
+    fun addDormantVolumes(
+        current: Result, legacyProgress: ByteArray, legacySessions: ByteArray
+    ): Result {
+        val active = BookProgressCodec.decode(newCatalog, current.progress)
+        val open = BookPageSessionCodec.decode(newCatalog, current.sessions)
+        val destinations = pageIds.values.map { it.bookId }.toSet()
+        require(active.volumes.keys.none { it in destinations } &&
+            open.sessions.none { it.bookId in destinations } &&
+            current.profile.bookAwards.none { it.bookId in destinations }) {
+            "A destination volume already has current progress, sessions or awards"
+        }
+        val restored = transfer(current.profile, legacyProgress, legacySessions)
+        val extra = BookProgressCodec.decode(newCatalog, restored.progress)
+        val sessions = BookPageSessionCodec.decode(newCatalog, restored.sessions)
+        val combined = BookLibraryProgress(active.volumes + extra.volumes)
+        val combinedSessions = BookPageSessionJournal(open.sessions + sessions.sessions)
+        return Result(restored.profile, BookProgressCodec.encode(newCatalog, combined),
+            BookPageSessionCodec.encode(newCatalog, combinedSessions))
+    }
+
     /** The input save is validated and preserved. The result contains only explicitly mapped pages. */
     fun transfer(profile: SoloProfile, progress: ByteArray, sessions: ByteArray): Result {
         val previousProgress = previousCatalog?.let { BookProgressCodec.decode(it, progress) }

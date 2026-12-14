@@ -3,6 +3,7 @@ package com.playereden.gridmates.wordsearch
 import android.content.Context
 import com.playereden.gridmates.wordsearch.core.WoodlandBetaCatalog
 import com.playereden.gridmates.wordsearch.core.BookAlbumProgress
+import com.playereden.gridmates.wordsearch.core.BookAlbumRules
 import com.playereden.gridmates.wordsearch.core.BookCatalog
 import com.playereden.gridmates.wordsearch.core.BookLibraryProgress
 import com.playereden.gridmates.wordsearch.core.BookPageAward
@@ -28,5 +29,7 @@ internal object BookQaPilot {
         shelf: BookShelfPresentation,
         journal: BookLibraryProgress?,
         awards: List<BookPageAward>
-    ): Map<String, BookAlbumProgress> = emptyMap()
+    ): Map<String, BookAlbumProgress> = catalog.books.mapNotNull {
+        BookAlbumRules.originalEdition(catalog, it.id, journal, awards)
+    }.associateBy { it.bookId }
 }
