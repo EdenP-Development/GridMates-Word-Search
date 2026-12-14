@@ -1,15 +1,15 @@
-name: Word Search signed beta playtest
+name: Word Search signed beta 128 owner playtest
 
 on:
   push:
     branches:
-      - ci/word-search-beta127-owner
+      - ci/word-search-beta128-owner
 
 permissions: {}
 
 jobs:
   verify:
-    if: ${{ github.repository_id == '1447522480' && github.ref == 'refs/heads/ci/word-search-beta127-owner' }}
+    if: ${{ github.repository_id == '1447522480' && github.ref == 'refs/heads/ci/word-search-beta128-owner' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -67,13 +67,13 @@ jobs:
 
   playtest-build:
     needs: verify
-    if: ${{ github.repository_id == '1447522480' && github.ref == 'refs/heads/ci/word-search-beta127-owner' }}
+    if: ${{ github.repository_id == '1447522480' && github.ref == 'refs/heads/ci/word-search-beta128-owner' }}
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/ws01-android-qa.yml
     with:
-      beta_playtest: true
+      beta_playtest: false
     secrets:
       GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_BASE64: ${{ secrets.GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_BASE64 }}
       GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_PASSWORD: ${{ secrets.GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_PASSWORD }}
