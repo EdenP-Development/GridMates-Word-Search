@@ -125,7 +125,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("betaPla
 androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { release ->
     if (wordSearchBetaCandidate) {
         release.outputs.forEach {
-            it.versionCode.set(121)
+            it.versionCode.set(128)
             it.versionName.set("0.9.75-beta.1")
         }
     }
@@ -293,6 +293,11 @@ abstract class StageCozyPuzzleMusic : DefaultTask() {
 }
 
 val cozyPuzzleInput = providers.gradleProperty("wordSearchCozyPuzzleInput")
+// The signed public beta candidate must include the same six verified tracks.
+// Ordinary release isolation builds remain independent of private audio inputs.
+if (wordSearchBetaCandidate) {
+    check(cozyPuzzleInput.isPresent) { "Public beta candidate requires the pinned Cozy Puzzle soundtrack" }
+}
 if (cozyPuzzleInput.isPresent) {
     val stageCozyPuzzleMusic = tasks.register<StageCozyPuzzleMusic>("stageCozyPuzzleMusic") {
         tracks.fileValue(rootProject.file(cozyPuzzleInput.get()))
@@ -300,7 +305,8 @@ if (cozyPuzzleInput.isPresent) {
         assets.set(layout.buildDirectory.dir("generated/cozyPuzzleMusic/assets"))
     }
     androidComponents.onVariants { variant ->
-        if (variant.buildType in previewBuildTypes) {
+        if (variant.buildType in previewBuildTypes ||
+            (variant.buildType == "release" && wordSearchBetaCandidate)) {
             variant.sources.assets?.addGeneratedSourceDirectory(stageCozyPuzzleMusic, StageCozyPuzzleMusic::assets)
         }
     }
