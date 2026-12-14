@@ -201,13 +201,13 @@ internal fun BookLibraryFlow(
                 progress = displayProgress,
                 showPrototypeArt = showPrototypeArt,
                 fieldNotesArt = fieldNotesArt,
-                onToggleArt = if (showPrototypeArt) {
+                onToggleArt = if (showPrototypeArt && !BookQaPilot.publicEdition) {
                     { fieldNotesArt = !fieldNotesArt }
                 } else null,
                 showHorizontalBrowser = horizontalLibrary,
                 initialCabinetPage = cabinetPage,
                 onCabinetPageChanged = { cabinetPage = it },
-                onToggleLayout = if (showPrototypeArt) {
+                onToggleLayout = if (showPrototypeArt && !BookQaPilot.publicEdition) {
                     { horizontalLibrary = !horizontalLibrary }
                 } else null,
                 initialFocusedBookId = focusedBookId,
