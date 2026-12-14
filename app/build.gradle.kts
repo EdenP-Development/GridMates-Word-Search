@@ -316,3 +316,38 @@ if (cozyPuzzleInput.isPresent) {
         }
     }
 }
+
+
+// Candidate-only Library art: select individual existing source-matched sprites,
+// never the entire debug asset tree. Publication approval remains a separate gate.
+abstract class StagePublicWoodlandArt : DefaultTask() {
+    @get:InputDirectory abstract val source: DirectoryProperty
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction fun stage() {
+        val allowed = listOf(
+            "ws35/spines/woodland.png",
+            "ws35/spines/tobacco.png",
+            "ws35/spines/auburn.png",
+            "ws35/spines/slate.png",
+            "ws36/covers/woodland.png"
+        )
+        for (name in allowed) {
+            check(source.get().file(name).asFile.isFile) { "Missing candidate Library art: $name" }
+        }
+        files.sync {
+            from(source) { include(allowed) }
+            into(assets)
+        }
+    }
+}
+if (wordSearchBetaCandidate) {
+    val stagePublicWoodlandArt = tasks.register<StagePublicWoodlandArt>("stagePublicWoodlandArt") {
+        source.set(layout.projectDirectory.dir("src/debug/assets"))
+        assets.set(layout.buildDirectory.dir("generated/publicWoodlandArt/assets"))
+    }
+    androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(stagePublicWoodlandArt, StagePublicWoodlandArt::assets)
+    }
+}
