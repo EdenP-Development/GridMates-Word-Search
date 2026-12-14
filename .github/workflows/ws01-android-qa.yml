@@ -1,6 +1,9 @@
 name: GridMates Word Search Android QA
 
 on:
+  push:
+    branches:
+      - ci/word-search-beta128-owner
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -1678,7 +1681,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Checkout exact Cozy Puzzle recovery source for internal packaging QA
-        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' || (github.event_name == 'push' && github.ref == 'refs/heads/ci/word-search-beta128-owner') }}
         uses: actions/checkout@v4
         with:
           repository: EdenP-Development/SudokuTogether
@@ -1690,7 +1693,7 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Verify the opt-in soundtrack APK after the ordinary artifacts are archived
-        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' || (github.event_name == 'push' && github.ref == 'refs/heads/ci/word-search-beta128-owner') }}
         run: |
           (cd cozy-puzzle-source && python3 scripts/prepare_beta3_soundtrack.py)
           gradle --no-daemon \
@@ -1698,7 +1701,7 @@ jobs:
             :app:assembleDebug
           python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py app/build/outputs/apk/debug/app-debug.apk
       - name: Assemble and verify unsigned public candidate 128
-        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' || (github.event_name == 'push' && github.ref == 'refs/heads/ci/word-search-beta128-owner') }}
         run: |
           gradle --no-daemon -PwordSearchBetaCandidate=true \
             -PwordSearchCozyPuzzleInput="$GITHUB_WORKSPACE/cozy-puzzle-source/build/beta3-audio-assets/soundtrack" \
@@ -1712,3 +1715,50 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump resources "$APK" > /tmp/ws128-resources.txt
           grep -F drawable/ic_wordsearch_owl_foreground /tmp/ws128-resources.txt
           sha256sum "$APK"
+
+      - name: Sign and seal owner candidate 128 (upgrade acceptance separate)
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ci/word-search-beta128-owner' }}
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.GRIDMATES_WORD_SEARCH_BETA_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          private_dir=$(mktemp -d)
+          trap 'rm -rf -- "$private_dir"' EXIT
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$private_dir/signer.p12"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
+          apk="$private_dir/GridMates-WordSearch-Beta1.apk"
+          "$tools/zipalign" -P 16 -f 4 "$unsigned" "$private_dir/aligned.apk"
+          "$tools/apksigner" sign --ks "$private_dir/signer.p12" --ks-type PKCS12 \
+            --ks-key-alias gridmates-word-search-beta --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false \
+            --out "$apk" "$private_dir/aligned.apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          mkdir -p beta128-owner
+          "$tools/apksigner" verify --print-certs "$apk" | tee beta128-owner/certificate.txt
+          actual=$(sed -n 's/^Signer #[0-9]\+ certificate SHA-256 digest: //p' beta128-owner/certificate.txt)
+          test "$actual" = c29c0c593ac99ae81b5a5aaf5fca37bbed3bbd419e8f08287296de6681babba3
+          "$tools/aapt" dump badging "$apk" | tee beta128-owner/badging.txt
+          grep -F "name='com.playereden.gridmates.wordsearch.beta' versionCode='128' versionName='0.9.75-beta.1'" beta128-owner/badging.txt
+          if grep -Fxq application-debuggable beta128-owner/badging.txt; then exit 1; fi
+          python3 tools/asset_pipeline/verify_public_woodland_art.py "$apk"
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py "$apk"
+          python3 tools/asset_pipeline/verify_startup_branding_apk.py "$apk"
+          sha256sum "$apk" | sed "s|$private_dir/||" | tee beta128-owner/apk-sha256.txt
+          printf 'source=%s\nupgrade_acceptance=pending\npublication=not_authorized\n' "$GITHUB_SHA" > beta128-owner/scope.txt
+          openssl cms -encrypt -aes256 -binary -outform DER -in "$apk" \
+            -out beta128-owner/GridMates-WordSearch-Beta1.apk.cms \
+            tools/ci/word-search-beta127-delivery.pem
+      - name: Archive sealed candidate and identity receipt
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ci/word-search-beta128-owner' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: GridMates-WordSearch-Beta1-128-Owner
+          path: beta128-owner/
+          if-no-files-found: error
+          retention-days: 14
