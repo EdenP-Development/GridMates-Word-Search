@@ -14,8 +14,8 @@ def main():
     device.adb("shell", "svc", "data", "disable")
     device.instrument("StartupBrandingAndroidTest", 5)
     print("PASS: 5 Android startup overlay tests with Wi-Fi and mobile data disabled.")
-    device.instrument("WoodlandOpeningRestoreAndroidTest", 4)
-    print("PASS: four Woodland restore and migration cases, including replay, corruption and pending-journal recovery.")
+    device.instrument("WoodlandOpeningRestoreAndroidTest", 5)
+    print("PASS: five Woodland restore and migration cases, including mixed-catalog preservation, replay, corruption and pending-journal recovery.")
     for case in (
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations",
         "packedCaseShowsAllThreeBooksAndSceneryAtLargeText",
