@@ -59,7 +59,12 @@ object BookProgressCodec {
         return payload + signature
     }
 
-    fun decode(catalog: BookCatalog, source: ByteArray): BookLibraryProgress {
+    fun decode(catalog: BookCatalog, source: ByteArray): BookLibraryProgress =
+        decodeRecords(source).also { BookProgressRules.validate(catalog, it) }
+
+    // Migration only: structural and checksum validation; caller must validate
+    // mapped records against the destination catalog before persisting.
+    internal fun decodeRecords(source: ByteArray): BookLibraryProgress {
         require(source.size in (MAGIC.size + 8 + HASH_SIZE)..MAX_BYTES) {
             "Book progress is empty, truncated or oversized"
         }
@@ -99,7 +104,6 @@ object BookProgressCodec {
             val result = BookLibraryProgress(decoded)
             // Crucial: unknown published IDs must cause a safe failure rather
             // than discard saved history when a catalog is temporarily missing.
-            BookProgressRules.validate(catalog, result)
             return result
         } catch (e: IOException) {
             throw IllegalArgumentException("Unreadable or truncated book progress", e)
