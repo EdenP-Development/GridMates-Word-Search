@@ -76,6 +76,35 @@ internal fun GridMatesShell(
 ) {
     val context = LocalContext.current
     val qa = qaBookshelf ?: remember(context) { QaBookshelfRuntime.installed(context) }
+    val migration = remember(soloStore, qa) {
+        if (qa.publicEdition) qa.editionMigration(soloStore) else null
+    }
+    var migrationComplete by remember(migration) {
+        mutableStateOf(migration == null || qa.migrateEdition(migration))
+    }
+    if (!migrationComplete) {
+        if (music != null) {
+            DisposableEffect(music) {
+                music.setAllowed(false)
+                onDispose { music.setAllowed(false) }
+            }
+        }
+        BackHandler { /* Preserve earlier journals until the edition upgrade completes. */ }
+        Box(Modifier.fillMaxSize()) {
+            GridMatesParchmentBackground(finish = GridMatesPaperFinish.QUIET)
+            Column(Modifier.fillMaxSize().padding(WindowInsets.safeDrawing.asPaddingValues())
+                .verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Finish upgrading Woodland", color = Forest,
+                    style = MaterialTheme.typography.headlineMedium)
+                Text(requireNotNull(migration).message, color = Muted)
+                Button(onClick = { migrationComplete = qa.migrateEdition(requireNotNull(migration)) }) {
+                    Text("Retry upgrade")
+                }
+            }
+        }
+        return
+    }
     val backups = remember(soloStore, qa) {
         GameBackupManager(
             context, soloStore,
@@ -83,7 +112,9 @@ internal fun GridMatesShell(
                 if (!qa.enabled) null else BookBackupStores(qa.catalog,
                     requireNotNull(qa.progressStore), requireNotNull(qa.sessionStore))
             },
-            allowRestoreWithoutCatalog = !qa.enabled
+            allowRestoreWithoutCatalog = !qa.enabled,
+            bookJournalTransfer = if (qa.publicEdition)
+                com.playereden.gridmates.wordsearch.core.BookJournalTransfer.reviewedWoodland() else null
         )
     }
     val allowMusic = musicReady && !backups.needsRecovery
