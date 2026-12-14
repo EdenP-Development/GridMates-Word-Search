@@ -161,7 +161,8 @@ internal fun WS16ATModularLibraryScene(
     packedCatalog: Boolean = false
 ) {
     val density = LocalDensity.current
-    val bindingArt = if (packedCatalog) rememberLibraryBindingArt() else null
+    // Only published catalog themes need playable spines; decorative art is shared.
+    val bindingArt = if (packedCatalog) rememberLibraryBindingArt(books.map { it.theme }.toSet()) else null
     val woodFilter = if (packedCatalog) remember(bindingArt) {
         val matrix = if (bindingArt != null) ColorMatrix(floatArrayOf(
             .54f, .20f, .06f, 0f, 0f,
