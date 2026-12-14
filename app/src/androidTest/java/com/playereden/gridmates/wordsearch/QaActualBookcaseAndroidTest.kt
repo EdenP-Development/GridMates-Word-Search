@@ -110,12 +110,13 @@ class QaActualBookcaseAndroidTest {
         for (book in catalog.books) {
             val spine = compose.onNode(
                 hasTestTag("ws16bh-spine-" + book.id) and
-                    hasAnyAncestor(hasTestTag("ws16at-movable-shelf-0"))
+                    hasAnyAncestor(hasTestTag(if (book == woodland) "display-shelf-0" else "display-shelf-1"))
             ).assertIsDisplayed()
             assertTrue(spine.fetchSemanticsNode().boundsInRoot.top > titleBottom)
         }
         compose.onNodeWithTag("ws16at-movable-shelf-1").assertIsDisplayed()
-        compose.onNodeWithTag("ws35-binding-blank-1-2")
+        captureLibrary("bookcase-large-type.png")
+        compose.onNodeWithTag("display-left-0")
             .assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag("ws16bk-bookcase-pager").assertDoesNotExist()
         compose.onNodeWithTag("ws16bh-spine-" + garden.id).performClick()
@@ -142,11 +143,11 @@ class QaActualBookcaseAndroidTest {
 
         val woodlandSpine = compose.onNodeWithTag("ws16bh-spine-" + woodland.id).assertIsDisplayed()
         val woodlandCenter = woodlandSpine.fetchSemanticsNode().boundsInRoot.center.x
-        val gardenSlot = compose.onNodeWithTag("ws35-binding-blank-0-1")
+        val gardenSlot = compose.onNodeWithTag("display-blank-1-0")
             .assertIsDisplayed().assertHasNoClickAction()
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
         val gardenCenter = gardenSlot.fetchSemanticsNode().boundsInRoot.center.x
-        compose.onNodeWithTag("ws35-binding-blank-1-0").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag("display-blank-1-1").assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag("ws16bk-bookcase-pager").assertDoesNotExist()
         captureLibrary("bookcase-one-volume.png")
 
@@ -155,15 +156,49 @@ class QaActualBookcaseAndroidTest {
         val gardenSpine = compose.onNodeWithTag("ws16bh-spine-" + garden.id).assertIsDisplayed()
         assertEquals(gardenCenter, gardenSpine.fetchSemanticsNode().boundsInRoot.center.x, 1f)
         assertEquals(woodlandCenter, woodlandSpine.fetchSemanticsNode().boundsInRoot.center.x, 1f)
-        compose.onNodeWithTag("ws35-binding-blank-0-2").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag("display-blank-1-1").assertIsDisplayed().assertHasNoClickAction()
         captureLibrary("bookcase-two-volumes.png")
 
         compose.runOnIdle { visibleCatalog = catalog }
+        for (book in catalog.books) {
+            compose.onNodeWithTag("display-cover-" + book.id, useUnmergedTree = true)
+                .assertIsDisplayed()
+        }
+        val upper = woodlandSpine.fetchSemanticsNode().boundsInRoot
+        val lower = gardenSpine.fetchSemanticsNode().boundsInRoot
+        assertTrue(upper.bottom < lower.top)
         captureLibrary("bookcase-three-volumes.png")
         compose.onNodeWithTag("ws16bh-spine-" + garden.id).performClick()
         compose.onNodeWithText("Garden").assertIsDisplayed()
         compose.onNodeWithTag("library-view-pages").performClick()
         compose.runOnIdle { assertEquals(garden.id, openedBookId) }
+    }
+
+    @Test fun originalEditionEvidence() {
+        val original = BookQaPilot.catalog()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val seen = mutableSetOf<String>()
+        context.openFileOutput("original-books.tsv", 0).bufferedWriter().use { out ->
+            out.write("book\tchapter\tpage\tsize\tchallenge\tseed\tversion\tdigest\tpuzzle\trows\tpaths\n")
+            for (book in original.books) {
+                assertEquals(21, original.pages(book.id).size)
+                for (chapter in book.chapters) for (page in chapter.pages) {
+                    val puzzle = com.playereden.gridmates.wordsearch.core.BookPageSessionRules
+                        .puzzle(original, book.id, page.id)
+                    assertTrue(original.matchesPublishedPuzzle(book.id, page.id, puzzle))
+                    assertTrue(seen.add(puzzle.id))
+                    val paths = puzzle.targets.joinToString(";") { target ->
+                        target.word + ":" + target.positions.joinToString(",") {
+                            (it.row * puzzle.size + it.col).toString()
+                        }
+                    }
+                    out.write(listOf(book.id, chapter.title, page.id, puzzle.size, page.challenge,
+                        page.seed, page.generatorVersion, page.boardSha256, puzzle.id,
+                        puzzle.rows.joinToString("/"), paths).joinToString("\t") + "\n")
+                }
+            }
+        }
+        assertEquals(63, seen.size)
     }
 
     private fun captureLibrary(name: String) {
@@ -179,7 +214,8 @@ class QaActualBookcaseAndroidTest {
     }
 
     @Test fun newBooksReplacePlaceholdersInShelfOrder() {
-        var books by mutableStateOf(catalog.books)
+        val initial = listOf(woodland, space, fixture(WordTheme.SPACE, "second-space", 'c'))
+        var books by mutableStateOf(initial)
         val fourth = fixture(WordTheme.WOODLAND, "fourth", 'd')
         val fifth = fixture(WordTheme.SPACE, "fifth", 'e')
         compose.setContent {
@@ -196,7 +232,7 @@ class QaActualBookcaseAndroidTest {
             hasTestTag("ws16bh-spine-" + book.id) and
                 hasAnyAncestor(hasTestTag("ws16at-movable-shelf-$shelf"))
         )
-        val originalCenters = catalog.books.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x }
+        val originalCenters = initial.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x }
         val fourthSlot = compose.onNodeWithTag("ws35-binding-blank-0-3")
             .assertIsDisplayed().assertHasNoClickAction()
         val fifthSlot = compose.onNodeWithTag("ws35-binding-blank-1-0")
@@ -213,7 +249,7 @@ class QaActualBookcaseAndroidTest {
         fifthSlot.assertDoesNotExist()
         assertEquals(fifthCenter, spine(fifth, 1).fetchSemanticsNode().boundsInRoot.center.x, 1f)
         assertEquals(originalCenters,
-            catalog.books.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x })
+            initial.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x })
     }
 
     @Test fun packedCaseSwipesToMorePlayableBooks() {

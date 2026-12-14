@@ -189,7 +189,14 @@ internal fun WS16ATModularLibraryScene(
         val activeSlot = if (usePackedRows) catalogSlot else hitSlot
         val slots = ((maxWidth - leftWidth - rightWidth).value / activeSlot.value)
             .toInt().coerceIn(1, 12)
+        // A small personal library can display the real covers. Duplicate
+        // themes need live titles, so keep the expandable spine layout there.
+        val displayBooks = bindingArt != null && books.size in 1..3 &&
+            books.map { it.theme }.distinct().size == books.size &&
+            maxWidth - leftWidth - rightWidth >= 164.dp && maxHeight >= 560.dp &&
+            maxHeight >= maxWidth && books.all { it.theme in bindingArt.covers }
         val tierCount = when {
+            displayBooks -> 2
             maxHeight < 480.dp -> 1
             // WS16BI: third tier ONLY when each book remains tall enough.
             // At ordinary phone heights use two real shelves and pagination.
@@ -294,14 +301,20 @@ internal fun WS16ATModularLibraryScene(
                          else "ws16at-page-$page")) {
                 repeat(tierCount) { tier ->
                     val shelfIndex = page * tierCount + tier
-                    val shelfBooks = if (balancedSparseLayout) {
+                    val shelfBooks = if (displayBooks) {
+                        if (tier == 0) pageBooks.take(1) else pageBooks.drop(1)
+                    } else if (balancedSparseLayout) {
                         val topBooks = (pageBooks.size + 1) / 2
                         if (tier == 0) pageBooks.take(topBooks) else pageBooks.drop(topBooks)
                     } else pageBooks.drop(tier * slots).take(slots)
                     val tierHeight = tierHeights[tier]
                     Box(Modifier.fillMaxWidth().height(tierHeight)
                         .testTag("ws16at-movable-shelf-$shelfIndex")) {
-                        if (bindingArt != null) {
+                        if (displayBooks && bindingArt != null) {
+                            DisplayBookShelf(shelfBooks, bindingArt, tier,
+                                (tierHeight - shelfContactDepth).coerceAtLeast(54.dp),
+                                onBookSelected)
+                        } else if (bindingArt != null) {
                             LibraryBindingShelf(
                                 books = shelfBooks,
                                 art = bindingArt,

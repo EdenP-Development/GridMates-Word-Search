@@ -16,13 +16,17 @@ def main():
     print("PASS: 5 Android startup overlay tests with Wi-Fi and mobile data disabled.")
     device.instrument("WoodlandOpeningRestoreAndroidTest", 5)
     print("PASS: five Woodland restore and migration cases, including mixed-catalog preservation, replay, corruption and pending-journal recovery.")
+    device.instrument("QaActualBookcaseAndroidTest#originalEditionEvidence", 1)
+    boards = device.adb("exec-out", "run-as", device.QA, "cat", "files/original-books.tsv")
+    assert len(boards.splitlines()) == 64, "Expected 63 original pages and one header"
+    (device.REPORT / "original-books.tsv").write_bytes(boards)
     for case in (
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations",
         "packedCaseShowsAllThreeBooksAndSceneryAtLargeText",
         "packedCaseSwipesToMorePlayableBooks",
     ):
         device.instrument(f"QaActualBookcaseAndroidTest#{case}", 1)
-    for name in ("bookcase-one-volume.png", "bookcase-two-volumes.png", "bookcase-three-volumes.png"):
+    for name in ("bookcase-one-volume.png", "bookcase-two-volumes.png", "bookcase-three-volumes.png", "bookcase-large-type.png"):
         screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
         (device.REPORT / name).write_bytes(screenshot)
