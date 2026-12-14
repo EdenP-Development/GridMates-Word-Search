@@ -1,3 +1,7 @@
+# Current Word Search handoff
+
+December 14 — WS-R01 and WS-R02 on [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200). Tested code 69da0f6166c37a9f458554b2d0e519ec5abf567d. Android QA and art isolation passed, including 13 emulator tests. Selected Reading Nook with Field Journal pages. Signed 128 remains the functional fallback. No public catalog change. Next qualify the original Garden and Space boards and test already-migrated saves before expansion. [Evidence and remaining gates](devlog/2026-12-14_WS_R01_R02.md). Hub reviewed through 96cd90c0f0b0f404f462c0a7c99454a126777d98. See [roadmap](CURRENT_PRODUCT_ROADMAP.md) for implementation order. Earlier statuses below are historical.
+
 # Word Search regular-chat handoff
 
 Resume [draft #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) from `4d35ec3d9462f32503fa55a111f5100597db4a01`. Signed 127 is the owner baseline. The last cabinet evidence is the passing [Android QA and capture run](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/47671350246/artifacts/15997765606) at `dcd13b384b2854fe22ea3d57b62b438eaea49fb0`. The owner wants neighboring spine artwork nearly touching, with decorative bindings and clear book tap areas. The next regular-chat task is integrating the reviewed Woodland edition and exact mappings in the public variant. For the next Work visual pass use the [development and art handoff](devlog/2026-12-06_WORD_SEARCH_REGULAR_CHAT_HANDOFF.md).
