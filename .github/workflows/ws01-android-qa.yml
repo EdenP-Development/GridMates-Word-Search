@@ -1716,7 +1716,7 @@ jobs:
           grep -F drawable/ic_wordsearch_owl_foreground /tmp/ws128-resources.txt
           sha256sum "$APK"
 
-      - name: Sign and seal owner candidate 128 (upgrade acceptance separate)
+      - name: Sign owner candidate 128 (upgrade acceptance separate)
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ci/word-search-beta128-owner' }}
         shell: bash
         env:
@@ -1751,14 +1751,12 @@ jobs:
           python3 tools/asset_pipeline/verify_startup_branding_apk.py "$apk"
           sha256sum "$apk" | sed "s|$private_dir/||" | tee beta128-owner/apk-sha256.txt
           printf 'source=%s\nupgrade_acceptance=pending\npublication=not_authorized\n' "$GITHUB_SHA" > beta128-owner/scope.txt
-          openssl cms -encrypt -aes256 -binary -outform DER -in "$apk" \
-            -out beta128-owner/GridMates-WordSearch-Beta1.apk.cms \
-            tools/ci/word-search-beta127-delivery.pem
-      - name: Archive sealed candidate and identity receipt
+          install -m 600 "$apk" beta128-owner/GridMates-WordSearch-Beta1.apk
+      - name: Archive installable owner candidate and identity receipt
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/ci/word-search-beta128-owner' }}
         uses: actions/upload-artifact@v4
         with:
-          name: GridMates-WordSearch-Beta1-128-Owner
+          name: GridMates-WordSearch-Beta1-128-Installable
           path: beta128-owner/
           if-no-files-found: error
           retention-days: 14
