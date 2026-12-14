@@ -6,11 +6,22 @@ data class BookPageAddress(val bookId: String, val pageId: String)
  * Rehearse new edition IDs against known pages without editing the source saves.
  * A board digest covers the puzzle ID, letters and every answer path.
  */
-class BookJournalTransfer(
-    private val previousCatalog: BookCatalog,
+class BookJournalTransfer private constructor(
+    private val previousCatalog: BookCatalog?,
     private val newCatalog: BookCatalog,
-    pageIds: Map<BookPageAddress, BookPageAddress>
+    pageIds: Map<BookPageAddress, BookPageAddress>,
+    @Suppress("UNUSED_PARAMETER") pinnedLegacy: Boolean
 ) {
+    constructor(previousCatalog: BookCatalog, newCatalog: BookCatalog,
+        pageIds: Map<BookPageAddress, BookPageAddress>) : this(previousCatalog, newCatalog, pageIds, false)
+
+    companion object {
+        /** Only the reviewed legacy Woodland address table may bypass the full QA catalog.
+         * Unmapped records stay in the original journals; mapped sessions and awards
+         * must still match the destination board identity and strict codecs. */
+        fun reviewedWoodland(): BookJournalTransfer = BookJournalTransfer(null,
+            WoodlandBetaCatalog.catalog, WoodlandBetaCatalog.pageMapping, true)
+    }
     private val pageIds = pageIds.toMap()
 
     init {
@@ -19,9 +30,9 @@ class BookJournalTransfer(
             "Multiple old pages point to the same new page"
         }
         for ((from, to) in this.pageIds) {
-            val previous = BookPageSessionRules.puzzle(previousCatalog, from.bookId, from.pageId)
             val next = BookPageSessionRules.puzzle(newCatalog, to.bookId, to.pageId)
-            require(BookBoardDigest.sha256(previous) == BookBoardDigest.sha256(next)) {
+            val previous = previousCatalog?.let { BookPageSessionRules.puzzle(it, from.bookId, from.pageId) }
+            require(previous == null || BookBoardDigest.sha256(previous) == BookBoardDigest.sha256(next)) {
                 "The mapped pages must have the same board and answer paths"
             }
         }
@@ -31,8 +42,12 @@ class BookJournalTransfer(
 
     /** The input save is validated and preserved. The result contains only explicitly mapped pages. */
     fun transfer(profile: SoloProfile, progress: ByteArray, sessions: ByteArray): Result {
-        val previousProgress = BookProgressCodec.decode(previousCatalog, progress)
-        val previousSessions = BookPageSessionCodec.decode(previousCatalog, sessions)
+        val previousProgress = previousCatalog?.let { BookProgressCodec.decode(it, progress) }
+            ?: BookProgressCodec.decodeRecords(progress)
+        val previousSessions = previousCatalog?.let { BookPageSessionCodec.decode(it, sessions) }
+            ?: BookPageSessionCodec.decodeRecords(sessions)
+        require(previousSessions.sessions.map { BookPageAddress(it.bookId, it.pageId) }.distinct().size ==
+            previousSessions.sessions.size) { "Duplicate legacy sessions" }
         val completed = previousProgress.volumes.values.flatMap { volume ->
             volume.completedPageIds.mapNotNull { pageIds[BookPageAddress(volume.bookId, it)] }
         }.groupBy(BookPageAddress::bookId, BookPageAddress::pageId)
