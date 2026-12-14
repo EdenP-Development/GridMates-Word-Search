@@ -290,8 +290,7 @@ internal fun WS16ATModularLibraryScene(
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize()
-                .padding(start = if (displayBooks) leftWidth * .82f else leftWidth,
-                    end = if (displayBooks) rightWidth * .82f else rightWidth,
+                .padding(start = leftWidth, end = rightWidth,
                     top = stageTop, bottom = stageBottom)
                 .testTag("ws16at-bookcase-pages")
         ) { page ->
