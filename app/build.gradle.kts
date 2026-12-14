@@ -53,6 +53,11 @@ android {
         }
     }
 
+    if (wordSearchBetaCandidate) {
+        // Reuse the established signed owner launcher; never import debug resources.
+        sourceSets.named("release") { res.srcDir("src/betaPlaytest/res") }
+    }
+
     sourceSets.named("betaPlaytest") {
         // Review the same catalog and artwork as QA under the beta identity.
         java.srcDir("src/debug/java")
