@@ -45,7 +45,8 @@ class WoodlandOpeningRestoreAndroidTest {
             val puzzle = BookPageSessionRules.puzzle(legacy, oldBook, oldFirst)
             assertTrue(from.progress.recordCompletion(oldBook, oldFirst, puzzle,
                 puzzle.targets.map { it.id }.toSet()))
-            assertTrue(from.progress.bookmark(oldBook, oldFirst))
+            // Completed pages cannot be bookmarked; use a distinct unfinished legacy page.
+            assertTrue(from.progress.bookmark(oldBook, "woodland-qa-page-two"))
             val rawProgress = requireNotNull(from.progress.exportForManualBackup())
             val rawSessions = requireNotNull(from.sessions.exportForManualBackup())
             fun manager(saves: Saves) = GameBackupManager(context, saves.solo,
@@ -54,11 +55,13 @@ class WoodlandOpeningRestoreAndroidTest {
                 bookJournalTransfer = BookJournalTransfer.reviewedWoodland(), editionMigration = true)
             assertTrue(manager(to).migrateEdition({ rawProgress to rawSessions }, { false }))
             assertEquals(setOf(newFirst), to.progress.progress.volumes[newBook]?.completedPageIds)
-            assertTrue(to.progress.bookmark(newBook, newSecond))
+            assertEquals(newSecond, to.progress.progress.volumes[newBook]?.bookmarkedPageId)
+            val newThird = "woodland-a-bigger-challenge-1"
+            assertTrue(to.progress.bookmark(newBook, newThird))
             val reopened = Saves(to.name, candidate)
             assertTrue(manager(reopened).migrateEdition(
                 { error("Committed migration must not read legacy again") }, { true }))
-            assertEquals(newSecond, reopened.progress.progress.volumes[newBook]?.bookmarkedPageId)
+            assertEquals(newThird, reopened.progress.progress.volumes[newBook]?.bookmarkedPageId)
             assertTrue(rawProgress.contentEquals(requireNotNull(from.progress.exportForManualBackup())))
             assertTrue(rawSessions.contentEquals(requireNotNull(from.sessions.exportForManualBackup())))
         } finally {
