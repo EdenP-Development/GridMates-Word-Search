@@ -61,16 +61,16 @@ internal class LibraryBindingArt(
 )
 
 @Composable
-internal fun rememberLibraryBindingArt(): LibraryBindingArt? {
+internal fun rememberLibraryBindingArt(themes: Set<WordTheme> = WordTheme.entries.toSet()): LibraryBindingArt? {
     val context = LocalContext.current
-    return remember(context) {
+    return remember(context, themes) {
         runCatching {
             fun load(path: String): ImageBitmap =
                 context.assets.open(path).use {
                     checkNotNull(BitmapFactory.decodeStream(it)).asImageBitmap()
                 }
             LibraryBindingArt(
-                WordTheme.entries.associateWith { theme ->
+                themes.associateWith { theme ->
                     load(requireNotNull(matchedQaBookArtPath(theme, BookArtKind.SPINE)))
                 },
                 listOf("tobacco", "auburn", "slate").map { load("ws35/spines/$it.png") }
