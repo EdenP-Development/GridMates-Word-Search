@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,21 +98,23 @@ private fun LibraryShortcut(
     modifier: Modifier,
     tag: String
 ) {
-    GridMatesIllustratedFrame(
+    // Keep the painted icons. Secondary destinations share the page
+    // instead of each introducing another gilt frame.
+    TextButton(
         modifier = modifier.heightIn(min = 56.dp)
             .qaTrackBounds(label)
             .testTag(tag)
             .semantics { contentDescription = accessibleLabel },
-        variant = GridMatesFrameVariant.MEDIUM,
+        contentPadding = PaddingValues(0.dp),
         onClick = onClick
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        Row(Modifier.heightIn(min = 56.dp)
             .padding(horizontal = 8.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             LibraryShortcutArt(isCollection = isCollection)
             Text(
-                label, modifier = Modifier.weight(1f), color = Forest,
+                label, modifier = Modifier.weight(1f, fill = false), color = Forest,
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.titleSmall,
                 overflow = TextOverflow.Ellipsis,

@@ -91,6 +91,8 @@ internal fun LibraryBindingShelf(
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
         // Keep the same slot centers as the collection grows.
+        // Keep the original slot centres and the 56 dp playable hit areas.
+        // Fit the actual leather, not a fixed thumbnail inside another gutter.
         val decorativeCount = (slotCount - books.size).coerceAtLeast(0)
         val decorativeFinish = remember {
             ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
@@ -111,11 +113,11 @@ internal fun LibraryBindingShelf(
                 val bitmap = art.playable.getValue(book.theme)
                 val title = book.title.removeSuffix(" · TEST BOOK")
                 val heightScale = when (book.theme) {
-                    WordTheme.WOODLAND -> .93f
+                    WordTheme.WOODLAND -> .98f
                     WordTheme.SPACE -> 1f
-                    WordTheme.GARDEN -> .96f
+                    WordTheme.GARDEN -> .99f
                 }
-                val size = fittedBindingHeight(bitmap, bookSlot - 3.dp, bindingHeight) * heightScale
+                val size = fittedBindingHeight(bitmap, bookSlot - 1.dp, bindingHeight) * heightScale
                 val interaction = remember(book.id) { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val lift by animateFloatAsState(
@@ -141,20 +143,29 @@ internal fun LibraryBindingShelf(
             repeat(decorativeCount) { index ->
                 val position = books.size + index
                 val style = shelfIndex + position
-                val bitmap = art.decorative[style % art.decorative.size]
-                val heightScale = when (style % 4) {
-                    0 -> .75f
-                    1 -> .86f
-                    2 -> .72f
-                    else -> .81f
-                }
-                val size = fittedBindingHeight(bitmap, minOf(38.dp, bookSlot - 3.dp), bindingHeight) *
-                    heightScale
-                Box(
+                // Short bays hold two slim books in a placeholder slot. The
+                // slot itself remains inert and can become one playable title.
+                val pair = bindingHeight < bookSlot * 3.25f
+                val copies = if (pair) 2 else 1
+                val lane = bookSlot / copies
+                Row(
                     Modifier.width(bookSlot).testTag("ws35-binding-blank-$shelfIndex-$position"),
-                    contentAlignment = Alignment.BottomCenter
+                    verticalAlignment = Alignment.Bottom
                 ) {
-                    ShelfBinding(bitmap, size, finish = decorativeFinish)
+                    repeat(copies) { copy ->
+                        val variant = style * copies + copy
+                        val bitmap = art.decorative[variant % art.decorative.size]
+                        val heightScale = when (variant % 4) {
+                            0 -> .94f
+                            1 -> .99f
+                            2 -> .91f
+                            else -> .97f
+                        }
+                        val size = fittedBindingHeight(bitmap, lane - 1.dp, bindingHeight) * heightScale
+                        Box(Modifier.width(lane), contentAlignment = Alignment.BottomCenter) {
+                            ShelfBinding(bitmap, size, finish = decorativeFinish)
+                        }
+                    }
                 }
             }
         }

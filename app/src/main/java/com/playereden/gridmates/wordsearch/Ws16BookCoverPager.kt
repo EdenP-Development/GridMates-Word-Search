@@ -4,6 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +37,7 @@ import kotlin.math.absoluteValue
 /**
  * WS-16Q — ONE full-width swipeable bookshelf, with real neighboring books
  * extending toward the physical viewport edge. No frozen miniature copies,
- * duplicate book visuals, arrows, decorative masks, or offscreen overlays.
+ * duplicate book visuals or decorative masks. Buttons move the same pager.
  *
  * The outer Home column has an 18dp horizontal gutter. Only the pager bleeds
  * into that gutter; the walnut shelf and all Home text retain their layout.
@@ -80,7 +85,7 @@ internal fun Ws16BookCoverPager(
                 state = pagerState,
                 pageSize = PageSize.Fixed(coverWidth),
                 contentPadding = PaddingValues(horizontal = sidePadding),
-                pageSpacing = 10.dp,
+                pageSpacing = 3.dp,
                 beyondViewportPageCount = 1,
                 key = { page -> books[page].id },
                 modifier = Modifier.align(Alignment.TopCenter)
@@ -132,6 +137,34 @@ internal fun Ws16BookCoverPager(
                         fieldNotes = fieldNotesArt,
                         restingOnShelf = true
                     )
+                }
+            }
+
+            // The same page selection as a neighbouring cover tap. No extra
+            // chrome or focus stops on the single-volume release shelf.
+            if (books.size > 1) {
+                val arrowSize = with(LocalDensity.current) { 24.dp.toSp() }
+                for (step in listOf(-1, 1)) {
+                    val next = pagerState.settledPage + step
+                    val previous = step < 0
+                    val label = if (previous) "Previous book" else "Next book"
+                    FilledTonalIconButton(
+                        onClick = {
+                            if (!pagerState.isScrollInProgress && next in books.indices) {
+                                onCoverTap(next, false)
+                            }
+                        },
+                        enabled = next in books.indices && !pagerState.isScrollInProgress,
+                        modifier = Modifier
+                            .align(if (previous) Alignment.CenterStart else Alignment.CenterEnd)
+                            .offset(y = (-24).dp)
+                            .size(48.dp)
+                            .semantics { contentDescription = label }
+                            .testTag(if (previous) "ws16-carousel-prev" else "ws16-carousel-next")
+                    ) {
+                        Text(if (previous) "‹" else "›", fontSize = arrowSize,
+                            modifier = Modifier.clearAndSetSemantics { })
+                    }
                 }
             }
         }

@@ -40,7 +40,8 @@ internal fun Ws16BHomeActions(
     onMyPuzzles: () -> Unit,
     showQuickPlay: Boolean,
     onQuickPlay: () -> Unit,
-    compactHome: Boolean = false
+    compactHome: Boolean = false,
+    dailyStatus: String? = null
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Keep comfortable icon+title space; stack at high font scales rather
@@ -48,13 +49,13 @@ internal fun Ws16BHomeActions(
         val stacked = maxWidth < 305.dp || LocalDensity.current.fontScale >= 1.25f
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Ws16BDailyButton(onDaily, Modifier.fillMaxWidth())
+                Ws16BDailyButton(onDaily, dailyStatus, Modifier.fillMaxWidth())
                 Ws16BTogetherButton(onNearby, Modifier.fillMaxWidth(), true)
             }
         } else {
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Ws16BDailyButton(onDaily, Modifier.weight(1.38f))
+                Ws16BDailyButton(onDaily, dailyStatus, Modifier.weight(1.38f))
                 Ws16BTogetherButton(onNearby, Modifier.weight(1f), false)
             }
         }
@@ -109,12 +110,12 @@ internal fun Ws16BHomeActions(
 }
 
 @Composable
-private fun Ws16BDailyButton(onClick: () -> Unit, modifier: Modifier) {
+private fun Ws16BDailyButton(onClick: () -> Unit, status: String?, modifier: Modifier) {
     GridMatesIllustratedFrame(
         modifier = modifier.heightIn(min = HomeModeCardMinHeight)
             .qaTrackBounds("Daily Puzzle")
             .testTag("ws16-action-daily")
-            .semantics { contentDescription = "Open Daily Puzzle" },
+            .semantics { contentDescription = status?.let { "Open Daily Puzzle, $it" } ?: "Open Daily Puzzle" },
         variant = GridMatesFrameVariant.MEDIUM,
         onClick = onClick
     ) {
@@ -123,10 +124,12 @@ private fun Ws16BDailyButton(onClick: () -> Unit, modifier: Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Ws16BActionArt(Ws16BArt.DAILY, iconSize = 42.dp)
-            Text("Daily Puzzle", modifier = Modifier.weight(1f),
-                color = Forest, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2)
+            Column(Modifier.weight(1f)) {
+                Text("Daily Puzzle", color = Forest, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall)
+                if (status != null) Text(status, color = Muted,
+                    style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
