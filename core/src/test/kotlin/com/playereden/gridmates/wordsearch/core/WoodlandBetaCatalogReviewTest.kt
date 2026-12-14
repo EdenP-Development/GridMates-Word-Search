@@ -79,6 +79,10 @@ class WoodlandBetaCatalogReviewTest {
             val sessionBytes = BookPageSessionCodec.encode(oldCatalog, oldSessions)
 
             val result = transfer.transfer(profile, progressBytes, sessionBytes)
+            val pinned = BookJournalTransfer.reviewedWoodland().transfer(profile, progressBytes, sessionBytes)
+            check(pinned.profile == result.profile)
+            check(pinned.progress.contentEquals(result.progress))
+            check(pinned.sessions.contentEquals(result.sessions))
             val newProgress = BookProgressCodec.decode(newCatalog, result.progress)
             check(newProgress.volumes[publicBookId] ==
                 BookVolumeProgress(publicBookId, setOf(completed.publicId), active.publicId))
