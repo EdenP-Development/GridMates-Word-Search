@@ -120,6 +120,42 @@ class WoodlandOpeningRestoreAndroidTest {
         }
     }
 
+    @Test fun mixedLegacyJournalPreservesUnpublishedRecordsAndAwards() {
+        val legacy = QaBookshelfRuntime.installed(context).catalog
+        val candidate = WoodlandBetaCatalog.catalog
+        val prefix = "woodland_mixed_${System.nanoTime()}"
+        try {
+            val from = Saves("${prefix}_old", legacy)
+            val to = Saves("${prefix}_new", candidate)
+            val oldBook = "woodland-qa-volume-one"
+            val garden = "garden-qa-volume-one"
+            val newBook = "woodland-volume-one"
+            for ((book, page) in listOf(oldBook to "woodland-qa-page-one", garden to "garden-qa-page-one")) {
+                val puzzle = BookPageSessionRules.puzzle(legacy, book, page)
+                assertTrue(from.progress.recordCompletion(book, page, puzzle, puzzle.targets.map { it.id }.toSet()))
+            }
+            assertTrue(from.progress.bookmark(oldBook, "woodland-qa-page-two"))
+            assertTrue(from.progress.bookmark(garden, "garden-qa-page-two"))
+            assertTrue(from.sessions.open(oldBook, "woodland-qa-page-two"))
+            assertTrue(from.sessions.open(garden, "garden-qa-page-two"))
+            assertTrue(from.solo.syncBookRewards(legacy, from.progress.progress))
+            val original = from.backups().exportBackup()
+            val manager = to.backups(BookJournalTransfer.reviewedWoodland())
+            assertTrue(manager.restoreBackup(original))
+            assertEquals(setOf(newBook), to.progress.progress.volumes.keys)
+            assertEquals(setOf("woodland-getting-started-1"), to.progress.progress.volumes[newBook]?.completedPageIds)
+            assertEquals("woodland-getting-started-2", to.progress.progress.volumes[newBook]?.bookmarkedPageId)
+            assertEquals(setOf("woodland-getting-started-2"), to.sessions.startedPageIds(newBook))
+            assertTrue(to.sessions.startedPageIds(garden).isEmpty())
+            assertEquals(setOf(newBook, garden), to.solo.profile.bookAwards.map { it.bookId }.toSet())
+            assertTrue(to.solo.syncBookRewards(candidate, to.progress.progress))
+            assertEquals(2, to.solo.profile.bookAwards.size)
+            assertEquals(original, Saves(from.name, legacy).backups().exportBackup())
+        } finally {
+            context.filesDir.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+        }
+    }
+
     @Test fun openingChapterRestoresWithItsNewIdsAndTheSameAward() {
         val legacy = QaBookshelfRuntime.installed(context).catalog
         val oldBook = "woodland-qa-volume-one"
