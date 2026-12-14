@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.playereden.gridmates.wordsearch.core.WoodlandBetaCatalog
 
 class WoodlandOpeningRestoreAndroidTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -27,6 +28,42 @@ class WoodlandOpeningRestoreAndroidTest {
             context, solo, books = { BookBackupStores(catalog, progress, sessions) },
             journalName = "${name}_restore.json", bookJournalTransfer = transfer
         )
+    }
+
+    @Test fun editionMigrationDoesNotReplayAfterNewProgress() {
+        val legacy = QaBookshelfRuntime.installed(context).catalog
+        val candidate = WoodlandBetaCatalog.catalog
+        val prefix = "woodland_once_${System.nanoTime()}"
+        try {
+            val from = Saves("${prefix}_old", legacy)
+            val to = Saves("${prefix}_new", candidate)
+            val oldBook = "woodland-qa-volume-one"
+            val oldFirst = "woodland-qa-page-one"
+            val newBook = "woodland-volume-one"
+            val newFirst = "woodland-getting-started-1"
+            val newSecond = "woodland-getting-started-2"
+            val puzzle = BookPageSessionRules.puzzle(legacy, oldBook, oldFirst)
+            assertTrue(from.progress.recordCompletion(oldBook, oldFirst, puzzle,
+                puzzle.targets.map { it.id }.toSet()))
+            assertTrue(from.progress.bookmark(oldBook, oldFirst))
+            val rawProgress = requireNotNull(from.progress.exportForManualBackup())
+            val rawSessions = requireNotNull(from.sessions.exportForManualBackup())
+            fun manager(saves: Saves) = GameBackupManager(context, saves.solo,
+                books = { BookBackupStores(candidate, saves.progress, saves.sessions) },
+                journalName = "${prefix}_migration.json",
+                bookJournalTransfer = BookJournalTransfer.reviewedWoodland(), editionMigration = true)
+            assertTrue(manager(to).migrateEdition({ rawProgress to rawSessions }, { false }))
+            assertEquals(setOf(newFirst), to.progress.progress.volumes[newBook]?.completedPageIds)
+            assertTrue(to.progress.bookmark(newBook, newSecond))
+            val reopened = Saves(to.name, candidate)
+            assertTrue(manager(reopened).migrateEdition(
+                { error("Committed migration must not read legacy again") }, { true }))
+            assertEquals(newSecond, reopened.progress.progress.volumes[newBook]?.bookmarkedPageId)
+            assertTrue(rawProgress.contentEquals(requireNotNull(from.progress.exportForManualBackup())))
+            assertTrue(rawSessions.contentEquals(requireNotNull(from.sessions.exportForManualBackup())))
+        } finally {
+            context.filesDir.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+        }
     }
 
     @Test fun openingChapterRestoresWithItsNewIdsAndTheSameAward() {
