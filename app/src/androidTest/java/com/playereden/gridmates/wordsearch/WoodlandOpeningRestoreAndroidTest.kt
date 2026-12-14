@@ -66,6 +66,60 @@ class WoodlandOpeningRestoreAndroidTest {
         }
     }
 
+    @Test fun corruptLegacyJournalBlocksUpgradeWithoutChangingDestination() {
+        val legacy = QaBookshelfRuntime.installed(context).catalog
+        val candidate = WoodlandBetaCatalog.catalog
+        val prefix = "woodland_corrupt_${System.nanoTime()}"
+        try {
+            val from = Saves("${prefix}_old", legacy)
+            val to = Saves("${prefix}_new", candidate)
+            val good = requireNotNull(from.progress.exportForManualBackup())
+            val sessions = requireNotNull(from.sessions.exportForManualBackup())
+            val corrupt = good.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }
+            val original = to.backups().exportBackup()
+            val manager = GameBackupManager(context, to.solo,
+                books = { BookBackupStores(candidate, to.progress, to.sessions) },
+                journalName = "${prefix}_migration.json",
+                bookJournalTransfer = BookJournalTransfer.reviewedWoodland(), editionMigration = true)
+            assertFalse(manager.migrateEdition({ corrupt to sessions }, { false }))
+            assertTrue(manager.needsRecovery)
+            assertEquals(original, to.backups().exportBackup())
+            assertTrue(manager.migrateEdition({ good to sessions }, { false }))
+            assertFalse(manager.needsRecovery)
+        } finally {
+            context.filesDir.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+        }
+    }
+
+    @Test fun pendingMigrationJournalResumesOnRestart() {
+        val legacy = QaBookshelfRuntime.installed(context).catalog
+        val candidate = WoodlandBetaCatalog.catalog
+        val prefix = "woodland_pending_${System.nanoTime()}"
+        try {
+            val from = Saves("${prefix}_old", legacy)
+            val to = Saves("${prefix}_new", candidate)
+            val oldBook = "woodland-qa-volume-one"
+            val oldPage = "woodland-qa-page-one"
+            val newBook = "woodland-volume-one"
+            val newPage = "woodland-getting-started-1"
+            assertTrue(from.progress.bookmark(oldBook, oldPage))
+            val raw = from.backups().exportBackup()
+            val receipt = java.io.File(context.filesDir, "${prefix}_migration.json")
+            // Simulate process death after the durable write-ahead record, before applying it.
+            receipt.writeText(raw)
+            val manager = GameBackupManager(context, to.solo,
+                books = { BookBackupStores(candidate, to.progress, to.sessions) },
+                journalName = receipt.name,
+                bookJournalTransfer = BookJournalTransfer.reviewedWoodland(), editionMigration = true)
+            assertFalse(manager.needsRecovery)
+            assertEquals(newPage, to.progress.progress.volumes[newBook]?.bookmarkedPageId)
+            assertEquals(GameBackupManager.COMMITTED, receipt.readText())
+            assertEquals(raw, from.backups().exportBackup())
+        } finally {
+            context.filesDir.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+        }
+    }
+
     @Test fun openingChapterRestoresWithItsNewIdsAndTheSameAward() {
         val legacy = QaBookshelfRuntime.installed(context).catalog
         val oldBook = "woodland-qa-volume-one"
