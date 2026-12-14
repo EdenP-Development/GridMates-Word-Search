@@ -139,6 +139,7 @@ internal fun GridMatesShell(
         }
         return
     }
+    val developerControls = qa.enabled && !qa.publicEdition
     var devOverlay by remember(context) { mutableStateOf(GridMatesDevTools.load(context)) }
     var pageName by rememberSaveable { mutableStateOf(Page.PLAY.name) }
     var homeFocusedBookId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -153,7 +154,8 @@ internal fun GridMatesShell(
         soloSetupReturnPage = origin.name
         pageName = Page.SOLO_SETUP.name
     }
-    val page = Page.entries.firstOrNull { it.name == pageName } ?: Page.PLAY
+    val requestedPage = Page.entries.firstOrNull { it.name == pageName } ?: Page.PLAY
+    val page = if (requestedPage == Page.ART_LAB && !developerControls) Page.PLAY else requestedPage
     val activityAlbumAvailable = remember { QuickPlayContent.mixed != null }
     val bookAlbums = if (qa.enabled && (page == Page.BOOKS_QA || page == Page.COLLECTION)) {
         val bookJournal = qa.progressStore?.progress
@@ -244,9 +246,9 @@ internal fun GridMatesShell(
                     )
                 }
             } else {
-                Text("Test books are unavailable in this build.")
+                Text("Books are unavailable in this build.")
             }
-        } else if (page == Page.ART_LAB && qa.enabled) {
+        } else if (page == Page.ART_LAB && developerControls) {
             // Keep the Art Lab below the status bar and above system navigation.
             Box(Modifier.fillMaxSize().padding(contentPadding)) {
                 QaArtLabScreen(onBack = { pageName = Page.PLAY.name })
@@ -420,14 +422,14 @@ internal fun GridMatesShell(
                     SoloSettingsScreen(
                         soloStore,
                         backups = backups,
-                        onPreviewArtwork = if (qa.enabled) {
+                        onPreviewArtwork = if (developerControls) {
                             { pageName = Page.ART_LAB.name }
                         } else null,
                         displayMode = displayMode,
                         music = music,
                         onDisplayModeChange = onDisplayModeChange
                     )
-                    if (GridMatesDevTools.available) {
+                    if (developerControls && GridMatesDevTools.available) {
                         GridMatesDevTools.Controls(devOverlay) { changed ->
                             devOverlay = changed
                             GridMatesDevTools.save(context, changed)
@@ -440,7 +442,7 @@ internal fun GridMatesShell(
         }
         // Painted last, but with no pointer target or hitbox:
         // existing menu clicks, book swipes and Android Back keep working.
-        if (GridMatesDevTools.available) {
+        if (developerControls && GridMatesDevTools.available) {
             GridMatesDevTools.Overlay(
                 flags = devOverlay,
                 home = page == Page.PLAY
