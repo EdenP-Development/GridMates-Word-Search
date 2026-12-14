@@ -331,7 +331,14 @@ abstract class StagePublicWoodlandArt : DefaultTask() {
             "ws35/spines/tobacco.png",
             "ws35/spines/auburn.png",
             "ws35/spines/slate.png",
-            "ws36/covers/woodland.png"
+            "ws36/covers/woodland.png",
+            "ws16as/shell/top_crown.png",
+            "ws16as/shell/left_pilaster.png",
+            "ws16as/shell/recessed_backboard.png",
+            "ws16as/shell/right_pilaster.png",
+            "ws16as/shell/bottom_base.png",
+            "ws16bi/shelf.png",
+            "ws16bs/home-parchment-wash-v1.png"
         )
         for (name in allowed) {
             check(source.get().file(name).asFile.isFile) { "Missing candidate Library art: $name" }
