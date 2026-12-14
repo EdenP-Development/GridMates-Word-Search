@@ -783,7 +783,7 @@ internal fun Ws29AchievementMedal(id: String, earned: Boolean, size: Dp = 66.dp)
         }
         // WS31: milestone medals receive a restrained engraved wreath/rim.
         // Decorative only; earned state still comes exclusively from profile data.
-        if (id in setOf("twenty_puzzles", "seven_dailies", "hard_solo", "all_themes", "woodland-first-volume")) {
+        if (id in setOf("twenty_puzzles", "seven_dailies", "hard_solo", "all_themes")) {
             Ws31MilestoneEngraving(
                 earned = earned,
                 modifier = Modifier.size(size * (53f / 66f))
