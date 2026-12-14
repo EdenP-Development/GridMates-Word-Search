@@ -1697,3 +1697,18 @@ jobs:
             -PwordSearchCozyPuzzleInput="$GITHUB_WORKSPACE/cozy-puzzle-source/build/beta3-audio-assets/soundtrack" \
             :app:assembleDebug
           python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py app/build/outputs/apk/debug/app-debug.apk
+      - name: Assemble and verify unsigned public candidate 128
+        if: ${{ (github.head_ref || github.ref_name) == 'feature/shared-startup-branding-2026-11-25' }}
+        run: |
+          gradle --no-daemon -PwordSearchBetaCandidate=true \
+            -PwordSearchCozyPuzzleInput="$GITHUB_WORKSPACE/cozy-puzzle-source/build/beta3-audio-assets/soundtrack" \
+            :app:assembleRelease
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/ws128-badging.txt
+          grep -F "name='com.playereden.gridmates.wordsearch.beta' versionCode='128'" /tmp/ws128-badging.txt
+          python3 tools/asset_pipeline/verify_cozy_puzzle_apk.py "$APK"
+          python3 tools/asset_pipeline/verify_startup_branding_apk.py "$APK"
+          python3 tools/asset_pipeline/verify_public_woodland_art.py "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump resources "$APK" > /tmp/ws128-resources.txt
+          grep -F drawable/ic_wordsearch_owl_foreground /tmp/ws128-resources.txt
+          sha256sum "$APK"
