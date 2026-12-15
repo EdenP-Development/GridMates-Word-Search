@@ -196,6 +196,13 @@ internal fun BookArt(
     restingOnShelf: Boolean = false
 ) {
     val context = LocalContext.current
+    if (fieldNotes && kind == BookArtKind.COVER && hasClothEdition(theme)) {
+        val clearing = rememberClearing()
+        if (clearing != null) {
+            WoodlandJacket(clearing, modifier, restingOnShelf)
+            return
+        }
+    }
     val existingStudyPath = bookArtPath(theme, kind, fieldNotes) ?: return
     val preferredNewPath = preferredWs14QaCoverPath(theme, kind, fieldNotes)
     val preferredBookFactory = if (fieldNotes) ws16adQaBookArtPath(theme, kind) else null

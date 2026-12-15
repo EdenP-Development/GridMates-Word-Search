@@ -14,6 +14,7 @@ MANIFEST = ROOT / "design/visual-system/ws35-library-bindings.json"
 MASTER_DIR = ROOT / "design/visual-system/masters/ws35"
 ASSETS = ROOT / "app/src/debug/assets"
 ASSET_PREFIX = "ws35/spines/"
+SCENE = "ws35/cloth/woodland.jpg"
 ALPHA_LUT = [max(0, min(255, round((value - 208) * 255 / (242 - 208))))
              for value in range(256)]
 
@@ -49,6 +50,18 @@ def isolate_binding(atlas: Image.Image, left: int, right: int) -> Image.Image:
 
 
 def import_bindings(manifest: dict) -> None:
+    scene = manifest["woodland_scene"]
+    data = (MASTER_DIR / scene["source"]).read_bytes()
+    if sha(data) != scene["sha256"]:
+        raise ValueError("Woodland scene master hash mismatch")
+    with Image.open(io.BytesIO(data)) as image:
+        if image.mode != "RGB" or image.size != tuple(scene["dimensions"]):
+            raise ValueError("Unexpected Woodland scene dimensions or color mode")
+        image.thumbnail((640, 640), Image.Resampling.LANCZOS)
+        output = ASSETS / SCENE
+        output.parent.mkdir(parents=True, exist_ok=True)
+        image.save(output, quality=93, subsampling=0, optimize=True)
+        print(f"Woodland clearing {sha(output.read_bytes())}")
     atlas = read_atlas(manifest["master"])
     for asset in manifest["bindings"]:
         sprite = isolate_binding(atlas, *asset["columns"])
@@ -97,7 +110,7 @@ def verify_apk(manifest: dict, debug: Path, release: Path | None) -> None:
         actual = {name for name in apk.namelist() if name.startswith("assets/ws35/blank-covers/")}
         if covers != actual:
             raise ValueError(f"WS35 blank cover mismatch: {covers ^ actual}")
-        for entry in sorted(expected | covers):
+        for entry in sorted(expected | covers | {"assets/" + SCENE}):
             source = ASSETS / entry.removeprefix("assets/")
             if apk.read(entry) != source.read_bytes():
                 raise ValueError(f"WS35 packaged sprite differs: {entry}")

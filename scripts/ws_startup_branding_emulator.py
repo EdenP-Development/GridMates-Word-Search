@@ -28,6 +28,7 @@ def main():
 
 
     captures = {
+        "woodlandJournalKeepsChapterAndSessionAcrossBack": ("woodland", "journal", "bookmark"),
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
             "one-volume", "two-volumes", "three-volumes", "blank", "garden"),
         "packedCaseShowsAllThreeBooksAndSceneryAtLargeText": ("large-type",),

@@ -161,5 +161,18 @@
       "rgba_sha256": "ac6b49d6bec3ae4960fa9413fcf1ca4a112103a850ac95bad7759ab7991ab648",
       "png_sha256": "29cecc04197c8a478da3fee0cd9465127e2fc6b9d4178f2eda5d170722629844"
     }
-  ]
+  ],
+  "woodland_scene": {
+    "generator": "ImageGen",
+    "generation_id": "exec-567220d8-0b63-48d7-b096-0cf9ff249301",
+    "source": "woodland-clearing.png",
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "sha256": "fba2a72ad2de274b2d44068acdae73647965c7e8c69c3f7df29642a702a010bc",
+    "emblem": "woodland_owl.png",
+    "emblem_sha256": "9a1efcc4d2c7c90b1f327bc331b0e0de43e699775559979cb49621a02859a46d",
+    "review_status": "QA prototype"
+  }
 }

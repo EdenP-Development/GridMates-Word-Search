@@ -29,6 +29,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -241,6 +242,56 @@ class QaActualBookcaseAndroidTest {
             }
         }
         assertEquals(63, seen.size)
+    }
+
+    @Test fun woodlandJournalKeepsChapterAndSessionAcrossBack() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val original = BookQaPilot.catalog()
+        val book = original.books.single { it.theme == WordTheme.WOODLAND }
+        val second = book.chapters[1]
+        val page = second.pages.first()
+        val ordinal = original.pages(book.id).indexOf(page) + 1
+        val sessionName = "journal-test-${System.nanoTime()}.dat"
+        val progressName = "progress-test-${System.nanoTime()}.dat"
+        try {
+            val sessions = BookPageSessionStore(ctx, original, sessionName)
+            val progress = BookLibraryStore(ctx, original, progressName)
+            compose.setContent {
+                GridMatesTheme {
+                    BookLibraryFlow(original, progress, sessions, "classic",
+                        onExit = {}, showPrototypeArt = true)
+                }
+            }
+            val spine = compose.onNodeWithTag("ws16bh-spine-" + book.id)
+            spine.assertIsDisplayed().performClick()
+            compose.onNodeWithTag("library-pulled-cover-" + book.id).assertIsDisplayed()
+            captureLibrary("bookcase-woodland.png", dialog = true)
+            compose.onNodeWithTag("library-view-pages").performClick()
+            compose.onNodeWithTag("journal-window").assertIsDisplayed()
+            compose.onNodeWithTag("journal-prev").assertIsNotEnabled()
+            captureLibrary("bookcase-journal.png")
+            compose.onNodeWithTag("journal-next").performClick()
+            compose.onNodeWithTag("journal-prev").assertIsEnabled()
+            compose.onNodeWithContentDescription("Bookmark page $ordinal").performClick()
+            compose.runOnIdle { assertEquals(page.id, progress.progress.volumes[book.id]?.bookmarkedPageId) }
+            compose.onNodeWithContentDescription("Play page $ordinal").performClick()
+            compose.onNodeWithTag("ws14k-back-to-book").performClick()
+            compose.onNodeWithContentDescription("Resume page $ordinal").assertIsDisplayed()
+            captureLibrary("bookcase-bookmark.png")
+            compose.onNodeWithContentDescription("Resume page $ordinal").performClick()
+            compose.onNodeWithTag("ws14k-back-to-book").performClick()
+            compose.onNodeWithTag("journal-prev").assertIsEnabled()
+            compose.runOnIdle {
+                assertTrue(BookPageSessionStore(ctx, original, sessionName).session(book.id, page.id) != null)
+                assertEquals(1, sessions.journal.sessions.size)
+            }
+            compose.onNodeWithTag("ws15-back").performClick()
+            spine.assertIsDisplayed()
+        } finally {
+            for (name in listOf(sessionName, progressName)) {
+                for (suffix in listOf("", ".bak", ".new")) java.io.File(ctx.filesDir, name + suffix).delete()
+            }
+        }
     }
 
     private fun captureLibrary(name: String, dialog: Boolean = false) {

@@ -155,7 +155,7 @@ internal fun LibraryBindingShelf(
                         .testTag("ws16bh-spine-" + book.id),
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    ShelfBinding(bitmap, size, title, lift)
+                    ShelfBinding(bitmap, size, title, lift, cloth = hasClothEdition(book.theme))
                 }
             }
             if (decorativeCount > 0) {
@@ -251,7 +251,8 @@ private fun ShelfBinding(
     height: Dp,
     title: String? = null,
     lift: Float = 0f,
-    finish: ColorFilter? = null
+    finish: ColorFilter? = null,
+    cloth: Boolean = false
 ) {
     val width = height * (bitmap.width.toFloat() / bitmap.height)
     Box(Modifier.size(width, height).offset(y = 2.dp)) {
@@ -288,7 +289,8 @@ private fun ShelfBinding(
             scaleX = 1f + .028f * lift
             scaleY = 1f + .028f * lift
         }) {
-            Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit,
+            if (cloth) WoodlandBinding(width, height)
+            else Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit,
                 colorFilter = finish, modifier = Modifier.fillMaxSize())
             if (title != null) LibraryBindingTitle(title, width)
         }
