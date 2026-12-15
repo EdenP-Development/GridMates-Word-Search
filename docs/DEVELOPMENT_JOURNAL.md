@@ -1,3 +1,5 @@
+**December 14 — [WS-R04 Reading Nook Home and matching blank covers](devlog/2026-12-14_WS_R04_reading_nook.md).** 0b5dddf passed Android and art checks. Signed 128 preserved.
+
 **December 14 — [Original books and growing spine Library](devlog/2026-12-14_WS_R03_R04.md).** 4da4f99 passed both workflows after one Android retry. Public expansion remains gated.
 
 **December 14 — Book identity checks and visual direction.** [WS-R01/R02 pass record](devlog/2026-12-14_WS_R01_R02.md) · Android QA and art isolation passed, including 13 emulator tests.
