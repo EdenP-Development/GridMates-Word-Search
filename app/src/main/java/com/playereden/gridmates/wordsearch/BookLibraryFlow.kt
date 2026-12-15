@@ -142,6 +142,8 @@ internal fun BookLibraryFlow(
                 onNextPage = { nextBook, nextPage ->
                     if (shelf.displayBookId(nextBook) == shownBook &&
                         catalog.page(nextBook, nextPage) != null) {
+                        journalChapterId = shelf.catalog.book(shownBook)?.chapters
+                            ?.firstOrNull { chapter -> chapter.pages.any { it.id == nextPage } }?.id
                         pageId = nextPage
                         update++
                     }

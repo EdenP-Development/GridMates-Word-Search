@@ -65,7 +65,7 @@ internal fun WoodlandWindow(scene: ImageBitmap, modifier: Modifier, arched: Bool
         Image(scene, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter)
         Owl(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
-            .fillMaxHeight(if (arched) .68f else .84f).aspectRatio(1f))
+            .fillMaxHeight(if (arched) .68f else .72f).aspectRatio(1f))
     }
 }
 
@@ -95,7 +95,7 @@ internal fun WoodlandJacket(scene: ImageBitmap, modifier: Modifier, onShelf: Boo
             Column(Modifier.fillMaxSize().padding(start = w * .11f, end = w * .065f),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(h * .075f))
-                Imprint("GridMates", w * .142f, Modifier)
+                Imprint("GridMates", w * .148f, Modifier)
                 Imprint("WORD SEARCH", w * .073f, Modifier)
                 Spacer(Modifier.height(h * .035f))
                 WoodlandWindow(scene, Modifier.fillMaxWidth().weight(1f), arched = true)
@@ -115,6 +115,6 @@ internal fun WoodlandBinding(width: Dp, height: Dp) {
             Spacer(Modifier.offset(y = height * y).fillMaxWidth()
                 .height(width * .034f).background(BrassInk))
         }
-        Owl(Modifier.align(Alignment.TopCenter).padding(top = height * .103f).size(width * .81f))
+        Owl(Modifier.align(Alignment.TopCenter).padding(top = height * .103f).size(width * .90f))
     }
 }

@@ -336,8 +336,15 @@ internal fun PuzzleBookDetailScreen(
             item(key = "book-heading") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (scene != null && book != null) {
-                        WoodlandWindow(scene, Modifier.fillMaxWidth().height(if (largeText) 86.dp else 124.dp)
-                            .testTag("journal-window"), arched = false)
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val height = when {
+                                largeText -> 104.dp
+                                chapters[visibleChapter].pages.size <= 2 -> minOf(maxWidth * .67f, 248.dp)
+                                else -> minOf(maxWidth * .48f, 176.dp)
+                            }
+                            WoodlandWindow(scene, Modifier.fillMaxWidth().height(height)
+                                .testTag("journal-window"), arched = false)
+                        }
                     } else if (showPrototypeArt && book != null) {
                         // After picking a volume from a shelf it appears as a
                         // large, readable physical object, not a giant text card.
@@ -396,12 +403,15 @@ internal fun PuzzleBookDetailScreen(
                 if (journal) {
                     item(key = "journal-heading") {
                         val chapter = chapters[visibleChapter]
-                        Text(chapter.title.removeSuffix(" · TEST"),
-                            fontFamily = GridMatesStoryTypeface, color = Forest,
-                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("${completed.size} of ${pages.size} pages completed",
-                            style = MaterialTheme.typography.bodyMedium, color = Muted)
-                        PaperProgress(completed.size, pages.size)
+                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(chapter.title.removeSuffix(" · TEST"),
+                                fontFamily = GridMatesStoryTypeface, color = Forest,
+                                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                            Text("${completed.size} of ${pages.size} pages completed",
+                                style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            PaperProgress(completed.size, pages.size)
+                        }
                         if (completed.size == pages.size) {
                             BookArt(book.theme, BookArtKind.COMPLETION,
                                 Modifier.size(48.dp).testTag("book-volume-complete-" + book.id),
@@ -654,17 +664,18 @@ internal fun PuzzleBookDetailScreen(
             }
         }
         if (journal) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            androidx.compose.material3.HorizontalDivider(color = Gold.copy(alpha = .65f))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { turn(visibleChapter - 1) }, enabled = visibleChapter > 0,
                     modifier = Modifier.testTag("journal-prev")
-                        .semantics { contentDescription = "Previous chapter" }) { Text("◀") }
+                        .semantics { contentDescription = "Previous chapter" }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
                 Text("Chapter ${visibleChapter + 1} of ${chapters.size}", color = Forest,
                     modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 TextButton(onClick = { turn(visibleChapter + 1) }, enabled = visibleChapter < chapters.lastIndex,
                     modifier = Modifier.testTag("journal-next")
-                        .semantics { contentDescription = "Next chapter" }) { Text("▶") }
+                        .semantics { contentDescription = "Next chapter" }) { Text("›", style = MaterialTheme.typography.headlineMedium) }
             }
         }
     }
@@ -684,12 +695,13 @@ private fun JournalPageRow(number: Int, cells: Int, challenge: String, verb: Str
                     verb == "Resume" -> " · In progress"
                     current -> " · Next page"
                     else -> ""
-                }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Forest)
-                Text("$cells×$cells · $challenge", color = Muted, style = MaterialTheme.typography.labelMedium)
+                }, style = MaterialTheme.typography.titleMedium, fontFamily = GridMatesStoryTypeface,
+                    fontWeight = FontWeight.Bold, color = Forest)
+                Text("$cells×$cells · $challenge", color = Muted, style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (largeText) details()
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             if (!largeText) Column(Modifier.weight(1f)) { details() }
             TextButton(onClick = onPlay, modifier = Modifier.heightIn(min = 48.dp)
