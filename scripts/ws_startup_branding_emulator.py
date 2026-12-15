@@ -1,6 +1,7 @@
 """Run offline startup, Woodland backup and illustrated Library acceptance."""
 
 from pathlib import Path
+import subprocess
 
 import ws_beta_import_emulator as device
 
@@ -12,6 +13,8 @@ def main():
     device.adb("install", "-t", device.TEST_APK)
     device.adb("shell", "svc", "wifi", "disable")
     device.adb("shell", "svc", "data", "disable")
+    device.adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    device.adb("shell", "wm", "dismiss-keyguard")
     device.instrument("StartupBrandingAndroidTest", 5)
     print("PASS: 5 Android startup overlay tests with Wi-Fi and mobile data disabled.")
     device.instrument("WoodlandOpeningRestoreAndroidTest", 5)
@@ -26,7 +29,6 @@ def main():
         assert data, f"Missing Home evidence {name}"
         (device.REPORT / name).write_bytes(data)
 
-
     captures = {
         "woodlandJournalKeepsChapterAndSessionAcrossBack": ("woodland", "journal", "bookmark"),
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
@@ -36,9 +38,22 @@ def main():
         "newBooksReplacePlaceholdersInShelfOrder": (),
         "packedCaseSwipesToMorePlayableBooks": ("full", "overflow"),
     }
-    for case, names in captures.items():
-        device.instrument(f"QaActualBookcaseAndroidTest#{case}", 1)
-        for suffix in names:
+    # Keep the two journeys isolated. Run the four short layout tests in
+    # pairs to reduce process churn without losing any method or assertion.
+    cases = list(captures)
+    for group in (cases[:1], cases[1:2], cases[2:4], cases[4:]):
+        selector = ",com.playereden.gridmates.wordsearch.".join(
+            f"QaActualBookcaseAndroidTest#{case}" for case in group)
+        try:
+            device.instrument(selector, len(group))
+        except subprocess.CalledProcessError:
+            try:
+                logs = device.adb("logcat", "-b", "crash", "-d", "-t", "80")
+                (device.REPORT / "cabinet-crash-log.txt").write_bytes(logs)
+            except (subprocess.SubprocessError, OSError):
+                print("Android crash buffer unavailable")
+            raise
+        for suffix in (suffix for case in group for suffix in captures[case]):
             name = f"bookcase-{suffix}.png"
             screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
             assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
