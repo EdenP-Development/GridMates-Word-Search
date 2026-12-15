@@ -291,7 +291,7 @@ internal fun PuzzleBookDetailScreen(
     var chaptersOpen by rememberSaveable(bookId) { mutableStateOf(false) }
 
     val scene = if (showPrototypeArt && fieldNotesArt && healthy && book != null &&
-        chapters.size > 1 && hasClothEdition(book.theme)) rememberClearing() else null
+        chapters.size > 1 && hasClothEdition(book.theme)) rememberBookScene(book.theme) else null
     val journal = scene != null
     var currentChapter by rememberSaveable(bookId) {
         mutableStateOf(chapters.indexOfFirst { it.id == initialChapterId }.takeIf { it >= 0 }
@@ -342,7 +342,7 @@ internal fun PuzzleBookDetailScreen(
                                 chapters[visibleChapter].pages.size <= 2 -> minOf(maxWidth * .67f, 248.dp)
                                 else -> minOf(maxWidth * .48f, 176.dp)
                             }
-                            WoodlandWindow(scene, Modifier.fillMaxWidth().height(height)
+                            BookWindow(book.theme, scene, Modifier.fillMaxWidth().height(height)
                                 .testTag("journal-window"), arched = false)
                         }
                     } else if (showPrototypeArt && book != null) {

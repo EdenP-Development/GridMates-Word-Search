@@ -49,7 +49,30 @@ def isolate_binding(atlas: Image.Image, left: int, right: int) -> Image.Image:
     return sprite
 
 
+def import_editions(spec: dict) -> None:
+    output = (ASSETS / SCENE).parent
+    scenes = spec["scenes"]
+    data = (MASTER_DIR / scenes["parts"][0]).read_bytes()
+    if sha(data) != scenes["sha256"]:
+        raise ValueError("WS35 scene pair hash mismatch")
+    atlas = Image.open(io.BytesIO(data))
+    marks = read_atlas(spec["emblems"])
+    if atlas.size != tuple(scenes["dimensions"]) or atlas.size != marks.size:
+        raise ValueError("WS35 cloth atlas dimensions changed")
+    side = atlas.height
+    for i, theme in enumerate(spec["cells"]):
+        left, right = i * side, (i + 1) * side
+        scene = atlas.crop((left + 3, 3, right - 3, side - 3))
+        scene.thumbnail((640, 640), Image.Resampling.LANCZOS)
+        scene.save(output / (theme + ".jpg"), quality=91, optimize=True)
+        mark = isolate_binding(marks, left, right)
+        mark.thumbnail((320, 320), Image.Resampling.LANCZOS)
+        mark.save(output / (theme + ".png"), optimize=True)
+
+
 def import_bindings(manifest: dict) -> None:
+    (ASSETS / SCENE).parent.mkdir(parents=True, exist_ok=True)
+    import_editions(manifest["cloth_v2"])
     scene = manifest["woodland_scene"]
     data = (MASTER_DIR / scene["source"]).read_bytes()
     if sha(data) != scene["sha256"]:
@@ -110,7 +133,9 @@ def verify_apk(manifest: dict, debug: Path, release: Path | None) -> None:
         actual = {name for name in apk.namelist() if name.startswith("assets/ws35/blank-covers/")}
         if covers != actual:
             raise ValueError(f"WS35 blank cover mismatch: {covers ^ actual}")
-        for entry in sorted(expected | covers | {"assets/" + SCENE}):
+        cloth = {"assets/ws35/cloth/" + theme + ext
+                 for theme in manifest["cloth_v2"]["cells"] for ext in (".jpg", ".png")}
+        for entry in sorted(expected | covers | cloth | {"assets/" + SCENE}):
             source = ASSETS / entry.removeprefix("assets/")
             if apk.read(entry) != source.read_bytes():
                 raise ValueError(f"WS35 packaged sprite differs: {entry}")

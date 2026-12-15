@@ -128,7 +128,8 @@ internal fun LibraryBindingShelf(
             verticalAlignment = Alignment.Bottom
         ) {
             books.forEach { book ->
-                val bitmap = art.playable.getValue(book.theme)
+                val cloth = hasClothEdition(book.theme)
+                val bitmap = if (cloth) art.decorative.first() else art.playable.getValue(book.theme)
                 val title = book.title.removeSuffix(" · TEST BOOK")
                 val heightScale = when (book.theme) {
                     WordTheme.WOODLAND -> .98f
@@ -155,7 +156,7 @@ internal fun LibraryBindingShelf(
                         .testTag("ws16bh-spine-" + book.id),
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    ShelfBinding(bitmap, size, title, lift, cloth = hasClothEdition(book.theme))
+                    ShelfBinding(bitmap, size, title, lift, cloth = if (cloth) book.theme else null)
                 }
             }
             if (decorativeCount > 0) {
@@ -252,7 +253,7 @@ private fun ShelfBinding(
     title: String? = null,
     lift: Float = 0f,
     finish: ColorFilter? = null,
-    cloth: Boolean = false
+    cloth: WordTheme? = null
 ) {
     val width = height * (bitmap.width.toFloat() / bitmap.height)
     Box(Modifier.size(width, height).offset(y = 2.dp)) {
@@ -289,7 +290,7 @@ private fun ShelfBinding(
             scaleX = 1f + .028f * lift
             scaleY = 1f + .028f * lift
         }) {
-            if (cloth) WoodlandBinding(width, height)
+            if (cloth != null) ClothBinding(cloth, bitmap, width, height)
             else Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit,
                 colorFilter = finish, modifier = Modifier.fillMaxSize())
             if (title != null) LibraryBindingTitle(title, width)
@@ -300,14 +301,14 @@ private fun ShelfBinding(
 @Composable
 private fun LibraryBindingTitle(title: String, bindingWidth: Dp) {
     val density = LocalDensity.current
-    val fontSize = (bindingWidth * .34f).coerceIn(9.dp, 17.dp)
+    val fontSize = (bindingWidth * .37f).coerceIn(9.dp, 17.dp)
     val style = with(density) {
         TextStyle(
             color = Color(0xFFF9E1AF),
             fontSize = fontSize.toSp(),
             lineHeight = (fontSize * 1.2f).toSp(),
             fontFamily = GridMatesStoryTypeface,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             shadow = Shadow(Color(0xB9231608), Offset(0f, 1.dp.toPx()), 1.dp.toPx())
         )
     }
@@ -324,7 +325,7 @@ private fun LibraryBindingTitle(title: String, bindingWidth: Dp) {
         layout(width, height) {
             // Center rotated text on the leather face, inside the raised edge.
             label.placeWithLayer(
-                (width * .44f - label.width / 2f).roundToInt(),
+                (width * .49f - label.width / 2f).roundToInt(),
                 (height * .58f - label.height / 2f).roundToInt()
             ) { rotationZ = 90f }
         }

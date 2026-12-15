@@ -2,6 +2,8 @@ package com.playereden.gridmates.wordsearch
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -56,7 +58,9 @@ private fun Ws16AbShelf(bitmap: Bitmap, modifier: Modifier) {
     // where books touch the *top* of the shelf while adding a true underside.
     Box(modifier.offset(y = 8.dp).fillMaxWidth().height(50.dp)
         .qaTrackBounds("Wooden shelf").testTag("ws16e-storybook-shelf")) {
-        ShelfPart(bitmap, Modifier.fillMaxWidth().height(50.dp))
+        Image(bitmap.asImageBitmap(), null, Modifier.fillMaxWidth().height(50.dp),
+            contentScale = ContentScale.FillBounds,
+            colorFilter = remember { ColorFilter.colorMatrix(storybookWalnut()) })
     }
 }
 
@@ -200,3 +204,10 @@ private fun ShelfBookContact(modifier: Modifier) {
         )
     }
 }
+
+internal fun storybookWalnut() = ColorMatrix(floatArrayOf(
+            .82f, .13f, .04f, 0f, 7f,
+            .12f, .80f, .03f, 0f, 3f,
+            .06f, .14f, .68f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        ))

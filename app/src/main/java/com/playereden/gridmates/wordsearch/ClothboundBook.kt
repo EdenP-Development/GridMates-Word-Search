@@ -1,7 +1,12 @@
 package com.playereden.gridmates.wordsearch
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -28,43 +33,57 @@ import androidx.compose.ui.unit.dp
 import com.playereden.gridmates.wordsearch.core.WordTheme
 import java.io.IOException
 
-private const val CLEARING = "ws35/cloth/woodland.jpg"
 private val BrassInk = Color(0xFFF4BC50)
-private val PineCloth = Color(0xFF20442A)
+private val WordTheme.cloth: Color get() = when (this) {
+    WordTheme.WOODLAND -> Color(0xFF205235)
+    WordTheme.GARDEN -> Color(0xFF9C391B)
+    WordTheme.SPACE -> Color(0xFF29356B)
+}
 
-// Availability follows the packaged asset. The public allowlist keeps the existing edition.
+private val WordTheme.artPath get() = "ws35/cloth/" + name.lowercase()
+
 @Composable
 internal fun hasClothEdition(theme: WordTheme): Boolean {
-    if (theme != WordTheme.WOODLAND) return false
     val assets = LocalContext.current.assets
-    return remember(assets) {
-        try { assets.open(CLEARING).use { true } } catch (_: IOException) { false }
+    val files = remember(assets) {
+        try { assets.list("ws35/cloth")?.toSet().orEmpty() } catch (_: IOException) { emptySet() }
     }
+    val key = theme.name.lowercase()
+    return "$key.jpg" in files && (theme == WordTheme.WOODLAND || "$key.png" in files)
 }
 
 @Composable
-internal fun rememberClearing(): ImageBitmap? {
+private fun clothImage(path: String): ImageBitmap? {
     val assets = LocalContext.current.assets
-    return remember(assets) {
+    return remember(assets, path) {
         try {
-            assets.open(CLEARING).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+            assets.open(path).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
         } catch (_: IOException) { null }
     }
 }
 
 @Composable
-private fun Owl(modifier: Modifier) {
-    Image(painterResource(R.drawable.woodland_owl), null, modifier, contentScale = ContentScale.Fit)
+internal fun rememberBookScene(theme: WordTheme) = clothImage(theme.artPath + ".jpg")
+
+@Composable
+private fun Emblem(theme: WordTheme, modifier: Modifier) {
+    if (theme == WordTheme.WOODLAND) {
+        Image(painterResource(R.drawable.woodland_owl), null, modifier, contentScale = ContentScale.Fit)
+    } else {
+        clothImage(theme.artPath + ".png")?.let {
+            Image(it, null, modifier, contentScale = ContentScale.Fit)
+        }
+    }
 }
 
 @Composable
-internal fun WoodlandWindow(scene: ImageBitmap, modifier: Modifier, arched: Boolean) {
+internal fun BookWindow(theme: WordTheme, scene: ImageBitmap, modifier: Modifier, arched: Boolean) {
     val edge = if (arched) RoundedCornerShape(topStartPercent = 48, topEndPercent = 48,
         bottomStartPercent = 2, bottomEndPercent = 2) else RoundedCornerShape(12.dp)
     Box(modifier.clip(edge).border(2.dp, BrassInk, edge)) {
         Image(scene, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter)
-        Owl(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp)
+        Emblem(theme, Modifier.align(if (theme == WordTheme.SPACE) Alignment.Center else Alignment.BottomCenter).padding(bottom = 4.dp)
             .fillMaxHeight(if (arched) .68f else .72f).aspectRatio(1f))
     }
 }
@@ -80,15 +99,16 @@ private fun Imprint(label: String, size: Dp, modifier: Modifier) {
 }
 
 @Composable
-internal fun WoodlandJacket(scene: ImageBitmap, modifier: Modifier, onShelf: Boolean) {
+internal fun ClothJacket(theme: WordTheme, scene: ImageBitmap, modifier: Modifier, onShelf: Boolean) {
     BoxWithConstraints(modifier, contentAlignment = if (onShelf) Alignment.BottomCenter else Alignment.Center) {
+        val cloth = theme.cloth
         val w = minOf(maxWidth, maxHeight * .70f)
         val h = w / .70f
         val radius = RoundedCornerShape(w * .055f)
-        Box(Modifier.size(w, h).testTag("woodland-cloth-cover").clip(radius)
+        Box(Modifier.size(w, h).testTag("${theme.name.lowercase()}-cloth-cover").clip(radius)
             .background(Brush.horizontalGradient(
-                0f to Color(0xFF112917), .035f to Color(0xFF46633C), .07f to Color(0xFF142E1B),
-                .1f to PineCloth, .9f to PineCloth, 1f to Color(0xFF112918)))) {
+                0f to cloth.shade(.43f), .035f to cloth.shade(1.4f), .07f to cloth.shade(.52f),
+                .11f to cloth, .85f to cloth, 1f to cloth.shade(.64f)))) {
             Box(Modifier.matchParentSize().padding(start = w * .084f, end = w * .038f,
                 top = w * .04f, bottom = w * .04f).border(w * .012f, BrassInk, radius)
                 .padding(w * .024f).border(w * .005f, BrassInk, RoundedCornerShape(w * .035f)))
@@ -98,23 +118,52 @@ internal fun WoodlandJacket(scene: ImageBitmap, modifier: Modifier, onShelf: Boo
                 Imprint("GridMates", w * .148f, Modifier)
                 Imprint("WORD SEARCH", w * .073f, Modifier)
                 Spacer(Modifier.height(h * .035f))
-                WoodlandWindow(scene, Modifier.fillMaxWidth().weight(1f), arched = true)
-                Imprint("Woodland", w * .124f, Modifier.padding(vertical = h * .023f))
+                BookWindow(theme, scene, Modifier.fillMaxWidth().weight(1f), arched = true)
+                Imprint(theme.name.lowercase().replaceFirstChar { it.uppercase() }, w * .124f, Modifier.padding(vertical = h * .023f))
                 Spacer(Modifier.height(h * .045f))
             }
         }
     }
 }
 
+private fun Color.shade(k: Float) = Color(
+    (red * k).coerceAtMost(1f), (green * k).coerceAtMost(1f), (blue * k).coerceAtMost(1f)
+)
+
+// Map the unlettered binding's luminance to the jacket dye. Preserve its alpha,
+// woven grain, rolled edges and the original lighting on the raised bands.
+private fun dye(cloth: Color): ColorFilter {
+    val r = cloth.red * 2.25f
+    val g = cloth.green * 2.25f
+    val b = cloth.blue * 2.25f
+    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
+        r * .30f, r * .59f, r * .11f, 0f, 0f,
+        g * .30f, g * .59f, g * .11f, 0f, 0f,
+        b * .30f, b * .59f, b * .11f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f
+    )))
+}
+
 @Composable
-internal fun WoodlandBinding(width: Dp, height: Dp) {
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(width * .09f))
-        .background(Brush.horizontalGradient(listOf(
-            Color(0xFF102716), Color(0xFF375A33), PineCloth, Color(0xFF0F2516))))) {
-        for (y in listOf(.045f, .069f, .925f, .949f)) {
-            Spacer(Modifier.offset(y = height * y).fillMaxWidth()
-                .height(width * .034f).background(BrassInk))
+internal fun ClothBinding(theme: WordTheme, blank: ImageBitmap, width: Dp, height: Dp) {
+    Box(Modifier.fillMaxSize()) {
+        Image(blank, null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
+            colorFilter = remember(theme) { dye(theme.cloth) })
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val foil = Brush.horizontalGradient(listOf(Color(0xFF815022), Color(0xFFFFE4A1),
+                BrassInk, Color(0xFF99551F)))
+            for (fraction in listOf(.061f, .084f, .92f, .943f)) {
+                val y = size.height * fraction
+                val arc = if (fraction < .5f) -.115f else .065f
+                val band = Path().apply {
+                    moveTo(w * .055f, y)
+                    quadraticBezierTo(w * .48f, y + w * arc, w * .93f, y)
+                }
+                drawPath(band, Color(0x990E0701), style = Stroke(w * .065f))
+                drawPath(band, foil, style = Stroke(w * .036f))
+            }
         }
-        Owl(Modifier.align(Alignment.TopCenter).padding(top = height * .103f).size(width * .90f))
+        Emblem(theme, Modifier.align(Alignment.TopCenter).padding(top = height * .11f).size(width * .84f))
     }
 }

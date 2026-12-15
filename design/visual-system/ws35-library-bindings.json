@@ -174,5 +174,38 @@
     "emblem": "woodland_owl.png",
     "emblem_sha256": "9a1efcc4d2c7c90b1f327bc331b0e0de43e699775559979cb49621a02859a46d",
     "review_status": "QA prototype"
+  },
+  "cloth_v2": {
+    "references": [
+      "design/concepts/2026-12-14/clothbound-plate.png",
+      "woodland-clearing.png"
+    ],
+    "cells": [
+      "garden",
+      "space"
+    ],
+    "source": "OpenAI image generation, 2026-12-15. Full-bleed scenic squares and separate outlined transparent emblems. No type or controls.",
+    "scenes": {
+      "parts": [
+        "scenes-v2.png"
+      ],
+      "generation": "d730d593-06b8-4820-b403-2f8840b28603",
+      "sha256": "422157b24b706e3f91b4be6df8e5fe999efc11f1af5c7faae448467137898912",
+      "dimensions": [
+        1774,
+        887
+      ]
+    },
+    "emblems": {
+      "parts": [
+        "emblems-v2.png"
+      ],
+      "generation": "c497eb4b-b361-4104-a3c5-78074e68780a",
+      "sha256": "72e73aa3fa3979052eb1eb4de0876ef23fbc4e7ba4505db92a2b8b103335c550",
+      "dimensions": [
+        1774,
+        887
+      ]
+    }
   }
 }

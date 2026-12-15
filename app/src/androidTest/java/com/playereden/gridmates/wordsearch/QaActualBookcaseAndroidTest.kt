@@ -194,6 +194,12 @@ class QaActualBookcaseAndroidTest {
         captureLibrary("bookcase-garden.png", dialog = true)
         compose.onNodeWithText("Back to shelf").performClick()
         compose.onNodeWithTag("ws16bh-spine-" + realGarden.id).assertIsDisplayed()
+        val realSpace = originals.books.single { it.theme == WordTheme.SPACE }
+        compose.onNodeWithTag("ws16bh-spine-" + realSpace.id).performClick()
+        compose.onNodeWithTag("library-pulled-cover-" + realSpace.id).assertIsDisplayed()
+        captureLibrary("bookcase-space.png", dialog = true)
+        compose.onNodeWithText("Back to shelf").performClick()
+        compose.onNodeWithTag("ws16bh-spine-" + realSpace.id).assertIsDisplayed()
         compose.runOnIdle { assertEquals(garden.id, openedBookId) }
     }
 

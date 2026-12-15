@@ -32,7 +32,7 @@ def main():
     captures = {
         "woodlandJournalKeepsChapterAndSessionAcrossBack": ("woodland", "journal", "bookmark"),
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
-            "one-volume", "two-volumes", "three-volumes", "blank", "garden"),
+            "one-volume", "two-volumes", "three-volumes", "blank", "garden", "space"),
         "packedCaseShowsAllThreeBooksAndSceneryAtLargeText": ("large-type",),
         "shortCabinetPacksSpines": ("short",),
         "newBooksReplacePlaceholdersInShelfOrder": (),
@@ -45,10 +45,13 @@ def main():
         selector = ",com.playereden.gridmates.wordsearch.".join(
             f"QaActualBookcaseAndroidTest#{case}" for case in group)
         try:
+            # End any previous test process without clearing the QA profile.
+            device.adb("shell", "am", "force-stop", device.QA)
             device.instrument(selector, len(group))
         except subprocess.CalledProcessError:
             try:
-                logs = device.adb("logcat", "-b", "crash", "-d", "-t", "80")
+                logs = device.adb("logcat", "-d", "-t", "300", "ActivityManager:I",
+                                  "AndroidRuntime:E", "lmkd:I", "TestRunner:I", "*:S")
                 (device.REPORT / "cabinet-crash-log.txt").write_bytes(logs)
             except (subprocess.SubprocessError, OSError):
                 print("Android crash buffer unavailable")

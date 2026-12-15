@@ -164,12 +164,7 @@ internal fun WS16ATModularLibraryScene(
     // Only published catalog themes need playable spines; decorative art is shared.
     val bindingArt = if (packedCatalog) rememberLibraryBindingArt(books.map { it.theme }.toSet()) else null
     val woodFilter = if (packedCatalog) remember(bindingArt) {
-        val matrix = if (bindingArt != null) ColorMatrix(floatArrayOf(
-            .54f, .20f, .06f, 0f, 0f,
-            .13f, .66f, .06f, 0f, 0f,
-            .10f, .23f, .54f, 0f, 0f,
-            0f, 0f, 0f, 1f, 0f
-        )) else ColorMatrix().apply { setToSaturation(0.50f) }
+        val matrix = if (bindingArt != null) storybookWalnut() else ColorMatrix().apply { setToSaturation(0.50f) }
         ColorFilter.colorMatrix(matrix)
     } else null
     BoxWithConstraints(modifier.fillMaxSize().testTag("ws16at-modular-library")) {

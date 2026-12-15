@@ -197,9 +197,9 @@ internal fun BookArt(
 ) {
     val context = LocalContext.current
     if (fieldNotes && kind == BookArtKind.COVER && hasClothEdition(theme)) {
-        val clearing = rememberClearing()
+        val clearing = rememberBookScene(theme)
         if (clearing != null) {
-            WoodlandJacket(clearing, modifier, restingOnShelf)
+            ClothJacket(theme, clearing, modifier, restingOnShelf)
             return
         }
     }
