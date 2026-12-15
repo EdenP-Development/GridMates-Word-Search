@@ -44,6 +44,18 @@ def verify_library():
 
 
 def verify_cabinet(layouts):
+    if layouts and sys.argv[1:] == ["startup"]:
+        # Scale both axes AND density to 60% for this AVD's layout / swipe checks.
+        # Preserve the same dp viewport. Library journeys keep native capture resolution.
+        import re
+        size = device.adb("shell", "wm", "size")
+        density = device.adb("shell", "wm", "density")
+        w, h = map(int, re.findall(rb"(\d+)x(\d+)", size)[-1])
+        dpi = int(re.findall(rb"\d+", density)[-1])
+        print(f"Layout AVD: {w}x{h} at {dpi} dpi, scaling to 60%", flush=True)
+        device.adb("shell", "wm", "size", f"{round(w*.6)}x{round(h*.6)}")
+        device.adb("shell", "wm", "density", str(round(dpi*.6)))
+        device.adb("shell", "wm", "dismiss-keyguard")
     captures = {
         "woodlandJournalKeepsChapterAndSessionAcrossBack": ("woodland", "journal", "bookmark"),
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
@@ -64,6 +76,7 @@ def verify_cabinet(layouts):
         try:
             # End any previous test process without clearing the QA profile.
             device.adb("shell", "am", "force-stop", device.QA)
+            print(f"Starting {selector}", flush=True)
             device.instrument(selector, len(group))
         except subprocess.CalledProcessError:
             try:
