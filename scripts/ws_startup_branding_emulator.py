@@ -18,8 +18,10 @@ def main(suite="all"):
     device.adb("shell", "wm", "dismiss-keyguard")
     if suite in ("all", "startup"):
         verify_startup()
+        verify_cabinet(layouts=True)
     if suite in ("all", "library"):
         verify_library()
+        verify_cabinet(layouts=False)
 
 
 def verify_startup():
@@ -40,6 +42,8 @@ def verify_library():
         assert data, f"Missing Home evidence {name}"
         (device.REPORT / name).write_bytes(data)
 
+
+def verify_cabinet(layouts):
     captures = {
         "woodlandJournalKeepsChapterAndSessionAcrossBack": ("woodland", "journal", "bookmark"),
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
@@ -52,7 +56,9 @@ def verify_library():
     # Keep the two journeys isolated. Run the four short layout tests in
     # pairs to reduce process churn without losing any method or assertion.
     cases = list(captures)
-    for group in (cases[:1], cases[1:2], cases[2:4], cases[4:]):
+    # Split GPU-heavy cases across both AVDs. Keep all eight UI checks and their captures.
+    groups = (cases[4:], cases[2:4]) if layouts else (cases[:1], cases[1:2])
+    for group in groups:
         selector = ",com.playereden.gridmates.wordsearch.".join(
             f"QaActualBookcaseAndroidTest#{case}" for case in group)
         try:
@@ -72,7 +78,7 @@ def verify_library():
             screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
             assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
             (device.REPORT / name).write_bytes(screenshot)
-    print("PASS: Home actions, Library previews, 200% text and paging work offline.")
+    print("PASS: offline cabinet layouts and paging" if layouts else "PASS: Home and Library journeys")
 
 
 if __name__ == "__main__":

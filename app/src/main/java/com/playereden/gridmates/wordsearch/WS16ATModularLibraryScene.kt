@@ -87,8 +87,11 @@ private fun WS16ATCabinetLayers(
         // retain the original art for landscape or missing QA candidates.
         val highRes = hasWs16baCabinetArt(context) &&
             maxHeight >= maxWidth * 1.7f
-        val artwork = remember(context, highRes) {
-            ws16atShell.associateWith { ws16atLoad(context, it, highRes) }
+        val artwork = remember(context, highRes, foreground) {
+            // The pager sits between two layers. Decode each piece only in its own layer.
+            ws16atShell.filter { name ->
+                if (foreground) name != "recessed_backboard" else name == "recessed_backboard"
+            }.associateWith { ws16atLoad(context, it, highRes) }
         }
         val middleScale = if (highRes) ContentScale.FillBounds else ContentScale.Crop
         val crownHeight = (maxWidth * (198f / 602f))
