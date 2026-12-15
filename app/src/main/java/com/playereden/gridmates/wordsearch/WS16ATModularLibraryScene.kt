@@ -407,7 +407,10 @@ internal fun WS16ATModularLibraryScene(
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 fontFamily = GridMatesStoryTypeface, textAlign = TextAlign.Center,
                 color = Color(0xFFFFEAC0))
-        } else WS16BIAdaptivePlaque(libraryTitle, true, cabinetPortrait || wideTitle, titleModifier)
+        } else WS16BIAdaptivePlaque(
+            label = libraryTitle, title = true, styled = cabinetPortrait || wideTitle,
+            modifier = titleModifier
+        )
         WS16BIAdaptiveControl(
             styled = cabinetPortrait,
             glyph = Ws16AZCabinetGlyph.BACK,
