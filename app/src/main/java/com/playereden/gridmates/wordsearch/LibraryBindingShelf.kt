@@ -112,6 +112,7 @@ internal fun LibraryBindingShelf(
             minOf((constraints.maxWidth / slotCount).toDp(), bookSlot * 1.25f,
                 (bindingHeight * .255f).coerceAtLeast(48.dp))
         }
+        val illustrated = hasClothEdition(WordTheme.WOODLAND)
         val decorativeCount = (slotCount - books.size).coerceAtLeast(0)
         val decorativeFinish = remember {
             ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
@@ -185,13 +186,14 @@ internal fun LibraryBindingShelf(
                         Box(Modifier.width(laneWidth).testTag("ws35-binding-blank-$shelfIndex-$position")
                             .pointerInput(variant) { detectTapGestures { preview = variant } },
                             contentAlignment = Alignment.BottomCenter) {
-                            ShelfBinding(bitmap, size, finish = decorativeFinish)
+                            ShelfBinding(bitmap, size, finish = decorativeFinish,
+                                blank = if (illustrated) variant % art.decorative.size else null)
                         }
                     }
                 }
                 preview?.let { variant ->
                     val index = variant % art.decorative.size
-                    FutureVolume(blankFinishes[index], art.decorative[index], decorativeFinish) {
+                    FutureVolume(if (illustrated) index else null, blankFinishes[index], art.decorative[index], decorativeFinish) {
                         preview = null
                     }
                 }
@@ -201,10 +203,10 @@ internal fun LibraryBindingShelf(
 }
 
 @Composable
-private fun FutureVolume(name: String, binding: ImageBitmap, finish: ColorFilter, close: () -> Unit) {
+private fun FutureVolume(blank: Int?, name: String, binding: ImageBitmap, finish: ColorFilter, close: () -> Unit) {
     // The public Woodland package keeps its approved assets until art promotion.
     val context = LocalContext.current
-    val cover = remember(context, name) {
+    val cover = if (blank != null) null else remember(context, name) {
         try {
             context.assets.open("ws35/blank-covers/$name.png").use {
                 BitmapFactory.decodeStream(it)?.asImageBitmap()
@@ -224,7 +226,11 @@ private fun FutureVolume(name: String, binding: ImageBitmap, finish: ColorFilter
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (cover != null) {
+            if (blank != null) {
+                Box(Modifier.size(104.dp, 148.dp).testTag("blank-cover-$name")) {
+                    IllustratedBinding(null, blank, 104.dp, 148.dp, cover = true)
+                }
+            } else if (cover != null) {
                 Image(cover, null, Modifier.height(148.dp).testTag("blank-cover-$name"),
                     contentScale = ContentScale.Fit)
             } else Row(verticalAlignment = Alignment.CenterVertically) {
@@ -253,7 +259,8 @@ private fun ShelfBinding(
     title: String? = null,
     lift: Float = 0f,
     finish: ColorFilter? = null,
-    cloth: WordTheme? = null
+    cloth: WordTheme? = null,
+    blank: Int? = null
 ) {
     val width = height * (bitmap.width.toFloat() / bitmap.height)
     Box(Modifier.size(width, height).offset(y = 2.dp)) {
@@ -290,7 +297,7 @@ private fun ShelfBinding(
             scaleX = 1f + .028f * lift
             scaleY = 1f + .028f * lift
         }) {
-            if (cloth != null) ClothBinding(cloth, bitmap, width, height)
+            if (cloth != null || blank != null) IllustratedBinding(cloth, blank ?: 0, width, height)
             else Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit,
                 colorFilter = finish, modifier = Modifier.fillMaxSize())
             if (title != null) LibraryBindingTitle(title, width)
@@ -323,7 +330,7 @@ private fun LibraryBindingTitle(title: String, bindingWidth: Dp) {
         val height = constraints.maxHeight
         val label = children.single().measure(Constraints(maxWidth = (height * .51f).roundToInt()))
         layout(width, height) {
-            // Center rotated text on the leather face, inside the raised edge.
+            // Center rotated text between the picture and the bottom stamp.
             label.placeWithLayer(
                 (width * .49f - label.width / 2f).roundToInt(),
                 (height * .58f - label.height / 2f).roundToInt()

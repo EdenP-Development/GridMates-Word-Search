@@ -74,9 +74,10 @@ internal fun Ws16BookCoverPager(
         val shelfTop = carouselHeight - 42.dp - shelfRise
 
         Box(Modifier.fillMaxWidth().height(carouselHeight)) {
-            Ws16EStorybookShelf(
-                Modifier.align(Alignment.BottomCenter).offset(y = -shelfRise)
-            )
+            val ledge = Modifier.align(Alignment.BottomCenter).offset(y = -shelfRise)
+            if (hasClothEdition(books.first().theme)) {
+                IllustratedLedge(ledge.qaTrackBounds("Wooden shelf").testTag("ws16e-storybook-shelf"))
+            } else Ws16EStorybookShelf(ledge)
 
             // One real Pager draws the center AND the adjacent pages and moves
             // them together. Fixed book-sized pages + symmetrical padding

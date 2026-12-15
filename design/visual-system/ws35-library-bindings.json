@@ -1,4 +1,5 @@
 {
+  "cabinet_v1": {"source": "daisy-case-v1.png", "sha256": "8453d66a098f358bd0c2c75fb84bcdc93f5dbb3bd1904c53308a69a3b7dffc4d", "generator": "ImageGen", "review_status": "Illustrated QA candidate, 2026-12-15"},
   "master": {
     "format": "PNG RGBA",
     "generator": "ImageGen",

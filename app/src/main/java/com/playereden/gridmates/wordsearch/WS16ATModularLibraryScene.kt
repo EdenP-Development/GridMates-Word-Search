@@ -3,6 +3,10 @@ package com.playereden.gridmates.wordsearch
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -166,6 +170,7 @@ internal fun WS16ATModularLibraryScene(
     val density = LocalDensity.current
     // Only published catalog themes need playable spines; decorative art is shared.
     val bindingArt = if (packedCatalog) rememberLibraryBindingArt(books.map { it.theme }.toSet()) else null
+    val panel = if (bindingArt != null) clothImage("ws35/cloth/daisy-case-v1.png") else null
     val woodFilter = if (packedCatalog) remember(bindingArt) {
         val matrix = if (bindingArt != null) storybookWalnut() else ColorMatrix().apply { setToSaturation(0.50f) }
         ColorFilter.colorMatrix(matrix)
@@ -275,7 +280,10 @@ internal fun WS16ATModularLibraryScene(
         ) else List(tierCount) { available / tierCount }
 
         // Preserve the lighting shared by the backboard, crown, and base.
-        WS16ATCabinetLayers(foreground = false, modifier = Modifier.fillMaxSize(),
+        if (panel != null) {
+            Image(panel, null, Modifier.fillMaxSize().testTag("illustrated-cabinet"),
+                contentScale = ContentScale.FillBounds)
+        } else WS16ATCabinetLayers(foreground = false, modifier = Modifier.fillMaxSize(),
             woodFilter = woodFilter)
         HorizontalPager(
             state = pager,
@@ -344,7 +352,9 @@ internal fun WS16ATModularLibraryScene(
                         Box(Modifier.align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .testTag("ws16at-home-shelf-$shelfIndex")) {
-                            if (cabinetPortrait || packedCatalog) {
+                            if (panel != null) {
+                                IllustratedLedge(Modifier.testTag("ws16bi-mounted-shelf"))
+                            } else if (cabinetPortrait || packedCatalog) {
                                 Ws16BIMountedCabinetShelf(colorFilter = woodFilter)
                             } else {
                                 Ws16EStorybookShelf()
@@ -371,15 +381,13 @@ internal fun WS16ATModularLibraryScene(
             }
         }
         // Carved woodwork overlays the working shelf sprites at the real edges.
-        WS16ATCabinetLayers(foreground = true, modifier = Modifier.fillMaxSize(),
+        if (panel == null) WS16ATCabinetLayers(foreground = true, modifier = Modifier.fillMaxSize(),
             woodFilter = woodFilter)
         // Only controls respect Android safe insets. The cabinet wood and live
         // shelf/book stage remain full-bleed behind visible or gesture bars.
         Box(Modifier.fillMaxSize().padding(safeContentPadding)
             .testTag("ws16aw-safe-overlays")) {
-        WS16BIAdaptivePlaque(
-            label = libraryTitle, title = true, styled = cabinetPortrait || wideTitle,
-            modifier = Modifier.align(Alignment.TopCenter)
+        val titleModifier = Modifier.align(Alignment.TopCenter)
                 .then(
                     if (wideTitle) {
                         // Allow the full title below the Back and menu buttons.
@@ -391,7 +399,15 @@ internal fun WS16ATModularLibraryScene(
                 )
                 .onSizeChanged { titleHeightPx = it.height }
                 .testTag("ws16at-library-title")
-        )
+        if (panel != null) {
+            val edge = RoundedCornerShape(14.dp)
+            Text(libraryTitle, modifier = titleModifier
+                .background(Color(0xFF205235), edge).border(2.dp, Color(0xFFF4BC50), edge)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                fontFamily = GridMatesStoryTypeface, textAlign = TextAlign.Center,
+                color = Color(0xFFFFEAC0))
+        } else WS16BIAdaptivePlaque(libraryTitle, true, cabinetPortrait || wideTitle, titleModifier)
         WS16BIAdaptiveControl(
             styled = cabinetPortrait,
             glyph = Ws16AZCabinetGlyph.BACK,

@@ -14,6 +14,7 @@ MANIFEST = ROOT / "design/visual-system/ws35-library-bindings.json"
 MASTER_DIR = ROOT / "design/visual-system/masters/ws35"
 ASSETS = ROOT / "app/src/debug/assets"
 ASSET_PREFIX = "ws35/spines/"
+CASE = "ws35/cloth/daisy-case-v1.png"
 SCENE = "ws35/cloth/woodland.jpg"
 ALPHA_LUT = [max(0, min(255, round((value - 208) * 255 / (242 - 208))))
              for value in range(256)]
@@ -72,6 +73,11 @@ def import_editions(spec: dict) -> None:
 
 def import_bindings(manifest: dict) -> None:
     (ASSETS / SCENE).parent.mkdir(parents=True, exist_ok=True)
+    case = manifest["cabinet_v1"]
+    panel = (MASTER_DIR / case["source"]).read_bytes()
+    if sha(panel) != case["sha256"]:
+        raise ValueError("Cabinet master hash mismatch")
+    (ASSETS / CASE).write_bytes(panel)
     import_editions(manifest["cloth_v2"])
     scene = manifest["woodland_scene"]
     data = (MASTER_DIR / scene["source"]).read_bytes()
@@ -135,7 +141,7 @@ def verify_apk(manifest: dict, debug: Path, release: Path | None) -> None:
             raise ValueError(f"WS35 blank cover mismatch: {covers ^ actual}")
         cloth = {"assets/ws35/cloth/" + theme + ext
                  for theme in manifest["cloth_v2"]["cells"] for ext in (".jpg", ".png")}
-        for entry in sorted(expected | covers | cloth | {"assets/" + SCENE}):
+        for entry in sorted(expected | covers | cloth | {"assets/" + SCENE, "assets/" + CASE}):
             source = ASSETS / entry.removeprefix("assets/")
             if apk.read(entry) != source.read_bytes():
                 raise ValueError(f"WS35 packaged sprite differs: {entry}")

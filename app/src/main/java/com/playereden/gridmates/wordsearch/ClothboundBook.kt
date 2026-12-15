@@ -1,12 +1,7 @@
 package com.playereden.gridmates.wordsearch
 
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -17,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -53,7 +49,7 @@ internal fun hasClothEdition(theme: WordTheme): Boolean {
 }
 
 @Composable
-private fun clothImage(path: String): ImageBitmap? {
+internal fun clothImage(path: String): ImageBitmap? {
     val assets = LocalContext.current.assets
     return remember(assets, path) {
         try {
@@ -130,40 +126,56 @@ private fun Color.shade(k: Float) = Color(
     (red * k).coerceAtMost(1f), (green * k).coerceAtMost(1f), (blue * k).coerceAtMost(1f)
 )
 
-// Map the unlettered binding's luminance to the jacket dye. Preserve its alpha,
-// woven grain, rolled edges and the original lighting on the raised bands.
-private fun dye(cloth: Color): ColorFilter {
-    val r = cloth.red * 2.25f
-    val g = cloth.green * 2.25f
-    val b = cloth.blue * 2.25f
-    return ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-        r * .30f, r * .59f, r * .11f, 0f, 0f,
-        g * .30f, g * .59f, g * .11f, 0f, 0f,
-        b * .30f, b * .59f, b * .11f, 0f, 0f,
-        0f, 0f, 0f, 1f, 0f
-    )))
-}
+// The blank and printed editions use the same cloth and foil geometry.
+internal val blankCloth = listOf(Color(0xFF947144), Color(0xFF985849), Color(0xFF526971))
 
 @Composable
-internal fun ClothBinding(theme: WordTheme, blank: ImageBitmap, width: Dp, height: Dp) {
-    Box(Modifier.fillMaxSize()) {
-        Image(blank, null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds,
-            colorFilter = remember(theme) { dye(theme.cloth) })
-        Canvas(Modifier.matchParentSize()) {
-            val w = size.width
-            val foil = Brush.horizontalGradient(listOf(Color(0xFF815022), Color(0xFFFFE4A1),
-                BrassInk, Color(0xFF99551F)))
-            for (fraction in listOf(.061f, .084f, .92f, .943f)) {
-                val y = size.height * fraction
-                val arc = if (fraction < .5f) -.115f else .065f
-                val band = Path().apply {
-                    moveTo(w * .055f, y)
-                    quadraticBezierTo(w * .48f, y + w * arc, w * .93f, y)
+internal fun IllustratedBinding(theme: WordTheme?, finish: Int, width: Dp, height: Dp, cover: Boolean = false) {
+    val dye = theme?.cloth ?: blankCloth[finish]
+    val unit = if (cover) width * .50f else width
+    val gold = if (theme == null) Color(0xFFDBB884) else BrassInk
+    val curve = RoundedCornerShape(unit * .125f)
+    Box(Modifier.fillMaxSize().clip(curve).background(Brush.horizontalGradient(
+        0f to dye.shade(.48f), .055f to dye.shade(1.38f), .15f to dye.shade(1.07f),
+        .77f to dye, .96f to dye.shade(.76f), 1f to dye.shade(.40f)
+    )).border(unit * .022f, dye.shade(.54f), curve)) {
+        Box(Modifier.matchParentSize().padding(unit * .075f)
+            .border(unit * .026f, gold, RoundedCornerShape(unit * .088f))
+            .padding(unit * .055f)
+            .border(unit * .012f, gold.copy(alpha = .72f), RoundedCornerShape(unit * .055f)))
+        if (theme != null) {
+            rememberBookScene(theme)?.let { scene ->
+                Box(Modifier.align(Alignment.TopCenter).padding(top = unit * .21f)
+                    .size(width * .72f, minOf(height * .25f, width * .91f))) {
+                    BookWindow(theme, scene, Modifier.fillMaxSize(), arched = true)
                 }
-                drawPath(band, Color(0x990E0701), style = Stroke(w * .065f))
-                drawPath(band, foil, style = Stroke(w * .036f))
             }
         }
-        Emblem(theme, Modifier.align(Alignment.TopCenter).padding(top = height * .11f).size(width * .84f))
+        // A small stamped lozenge, subdued on unprinted stock.
+        Box(Modifier.align(if (cover) Alignment.Center else Alignment.BottomCenter)
+            .padding(bottom = if (cover) 0.dp else unit * .26f).size(unit * .115f)
+            .rotate(45f).background(gold, RoundedCornerShape(unit * .022f)))
+    }
+}
+
+// Shared 42dp shelf footprint keeps the book baseline and page rail stable.
+@Composable
+internal fun IllustratedLedge(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(42.dp)) {
+        val dark = Color(0xFF643015)
+        val edge = RoundedCornerShape(5.dp)
+        Box(Modifier.fillMaxWidth().height(38.dp).background(Brush.verticalGradient(
+            listOf(Color(0xAA431708), Color.Transparent))))
+        for (side in listOf(Alignment.TopStart, Alignment.TopEnd)) {
+            Box(Modifier.align(side).padding(horizontal = 14.dp).size(16.dp, 31.dp)
+                .background(Color(0xFFA44718), edge).border(1.5.dp, dark, edge))
+        }
+        Box(Modifier.fillMaxWidth().height(20.dp).background(Brush.verticalGradient(
+            0f to Color(0xFFE79740), .22f to Color(0xFFFFBC62),
+            .28f to Color(0xFFB15219), .38f to Color(0xFFE6802D),
+            .82f to Color(0xFFC55A1A), 1f to dark
+        ), edge).border(1.5.dp, dark, edge))
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 9.dp).size(6.dp)
+            .rotate(45f).background(BrassInk, RoundedCornerShape(1.dp)))
     }
 }

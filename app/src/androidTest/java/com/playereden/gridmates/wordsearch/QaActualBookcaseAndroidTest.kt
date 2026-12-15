@@ -100,6 +100,7 @@ class QaActualBookcaseAndroidTest {
                 }
             }
         }
+        compose.onNodeWithTag("illustrated-cabinet").assertIsDisplayed()
         val title = compose.onNodeWithText("Your Library").assertIsDisplayed()
         val textLayouts = mutableListOf<TextLayoutResult>()
         title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(textLayouts) }
