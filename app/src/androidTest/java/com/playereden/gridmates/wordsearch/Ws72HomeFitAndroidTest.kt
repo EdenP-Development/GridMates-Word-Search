@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -56,6 +57,18 @@ class Ws72HomeFitAndroidTest {
         }
         title.assertTextContains("Woodland", substring = true)
         recordLayout("original-books")
+        val viewport = scroll.getUnclippedBoundsInRoot()
+        for (tag in listOf("home-open-book", "ws16-full-shelf", "ws16d-home-collection",
+            "ws16-resume-solo", "ws16-action-daily", "ws16-action-together", "ws39-quick-play")) {
+            val bounds = compose.onNodeWithTag(tag).assertHasClickAction().getUnclippedBoundsInRoot()
+            assertTrue("$tag outside the initial viewport", bounds.top >= viewport.top &&
+                bounds.bottom <= viewport.bottom)
+        }
+        compose.onNodeWithTag("home-open-book").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Back to Home").performClick()
+        compose.waitForIdle()
+        title.assertTextContains("Woodland", substring = true)
     }
 
     @Test fun captureV114Home() {

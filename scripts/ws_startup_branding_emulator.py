@@ -20,24 +20,29 @@ def main():
     boards = device.adb("exec-out", "run-as", device.QA, "cat", "files/original-books.tsv")
     assert len(boards.splitlines()) == 64, "Expected 63 original pages and one header"
     (device.REPORT / "original-books.tsv").write_bytes(boards)
-    for case in (
-        "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations",
-        "packedCaseShowsAllThreeBooksAndSceneryAtLargeText",
-        "shortCabinetPacksSpines",
-        "newBooksReplacePlaceholdersInShelfOrder",
-        "packedCaseSwipesToMorePlayableBooks",
-    ):
-        device.instrument(f"QaActualBookcaseAndroidTest#{case}", 1)
-    for name in ("bookcase-one-volume.png", "bookcase-two-volumes.png", "bookcase-three-volumes.png", "bookcase-large-type.png", "bookcase-short.png"):
-        screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
-        assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
-        (device.REPORT / name).write_bytes(screenshot)
-    print("PASS: Illustrated Library placeholder slots, 200% text and paging work offline.")
     device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
     for name in ("ws72-original-books.png", "ws72-original-books.txt"):
         data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert data, f"Missing Home evidence {name}"
         (device.REPORT / name).write_bytes(data)
+
+
+    captures = {
+        "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
+            "one-volume", "two-volumes", "three-volumes", "blank", "garden"),
+        "packedCaseShowsAllThreeBooksAndSceneryAtLargeText": ("large-type",),
+        "shortCabinetPacksSpines": ("short",),
+        "newBooksReplacePlaceholdersInShelfOrder": (),
+        "packedCaseSwipesToMorePlayableBooks": ("full", "overflow"),
+    }
+    for case, names in captures.items():
+        device.instrument(f"QaActualBookcaseAndroidTest#{case}", 1)
+        for suffix in names:
+            name = f"bookcase-{suffix}.png"
+            screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
+            assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
+            (device.REPORT / name).write_bytes(screenshot)
+    print("PASS: Home actions, Library previews, 200% text and paging work offline.")
 
 
 if __name__ == "__main__":

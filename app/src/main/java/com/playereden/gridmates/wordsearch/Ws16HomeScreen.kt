@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.playereden.gridmates.wordsearch.core.DailyChallenge
@@ -142,17 +141,27 @@ internal fun Ws16HomeScreen(
                             }.getOrDefault(0)
                         }
                         val pages = catalog.pages(selected.id).size
-                        Text(selected.title.removeSuffix(" · TEST BOOK") +
-                                " · $count/$pages pages complete",
-                            color = Forest, style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().testTag("ws16-selected-book"))
-                        // Dynamic chapter completion; no painted-in progress or fabricated count.
-                        PaperProgress(count, pages,
-                            Modifier.padding(horizontal = 34.dp)
-                                .testTag("ws25-home-book-progress"))
+                        val title = selected.title.removeSuffix(" · TEST BOOK")
+                        // Both the cover and the explicit action enter the same book.
+                        // Only the separate Solo control resumes the free-play save.
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(title, color = Forest, fontFamily = GridMatesStoryTypeface,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.testTag("ws16-selected-book"))
+                                Text("$count of $pages pages complete", color = Muted,
+                                    style = MaterialTheme.typography.labelMedium)
+                                PaperProgress(count, pages,
+                                    Modifier.fillMaxWidth().testTag("ws25-home-book-progress"))
+                            }
+                            GridMatesIllustratedPill("Open", onClick = { onPlayBook(selected.id) },
+                                modifier = Modifier.testTag("home-open-book").semantics {
+                                    contentDescription = "Open $title puzzle book"
+                                })
+                        }
                     }
                 } else {
                     // A production build without editorially approved books must never
@@ -201,7 +210,7 @@ internal fun Ws16HomeScreen(
                                 color = Muted, style = MaterialTheme.typography.labelSmall,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        GridMatesIllustratedPill(
+                        GridMatesIllustratedLink(
                             label = if (soloComplete) "New" else "Play",
                             onClick = soloAction,
                             modifier = Modifier.testTag("ws16-resume-solo").semantics {

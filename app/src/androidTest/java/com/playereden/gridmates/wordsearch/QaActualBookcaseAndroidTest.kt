@@ -153,6 +153,7 @@ class QaActualBookcaseAndroidTest {
         compose.onNodeWithTag("future-bindings-0").performClick()
         compose.onNodeWithText("Coming Soon").assertIsDisplayed()
         compose.onNodeWithTag("library-view-pages").assertDoesNotExist()
+        captureLibrary("bookcase-blank.png", dialog = true)
         compose.onNodeWithText("Return to Library").performClick()
         compose.onNodeWithTag("future-volume").assertDoesNotExist()
         compose.runOnIdle { assertTrue(openedBookId == null) }
@@ -170,6 +171,16 @@ class QaActualBookcaseAndroidTest {
         compose.onNodeWithTag("ws16bh-spine-" + garden.id).performClick()
         compose.onNodeWithText("Garden").assertIsDisplayed()
         compose.onNodeWithTag("library-view-pages").performClick()
+        compose.runOnIdle { assertEquals(garden.id, openedBookId) }
+
+        val originals = BookQaPilot.catalog()
+        val realGarden = originals.books.single { it.theme == WordTheme.GARDEN }
+        compose.runOnIdle { visibleCatalog = originals }
+        compose.onNodeWithTag("ws16bh-spine-" + realGarden.id).performClick()
+        compose.onNodeWithTag("library-pulled-cover-" + realGarden.id).assertIsDisplayed()
+        captureLibrary("bookcase-garden.png", dialog = true)
+        compose.onNodeWithText("Back to shelf").performClick()
+        compose.onNodeWithTag("ws16bh-spine-" + realGarden.id).assertIsDisplayed()
         compose.runOnIdle { assertEquals(garden.id, openedBookId) }
     }
 
@@ -220,9 +231,15 @@ class QaActualBookcaseAndroidTest {
         assertEquals(63, seen.size)
     }
 
-    private fun captureLibrary(name: String) {
+    private fun captureLibrary(name: String, dialog: Boolean = false) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        compose.waitForIdle()
+        // Dialogs have a separate Android window. Include the dimmed cabinet behind it.
+        val bitmap = if (dialog) {
+            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+            automation.waitForIdle(150, 5000)
+            checkNotNull(automation.takeScreenshot())
+        } else compose.onRoot().captureToImage().asAndroidBitmap()
         try {
             context.openFileOutput(name, 0).use {
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
@@ -287,8 +304,10 @@ class QaActualBookcaseAndroidTest {
             }
         }
         compose.onNodeWithTag("ws16at-prev").assertIsNotEnabled()
+        captureLibrary("bookcase-full.png")
         compose.onNodeWithTag("ws16at-bookcase-pages").performTouchInput { swipeLeft() }
         compose.onNodeWithTag("ws16at-page-1").assertIsDisplayed()
+        captureLibrary("bookcase-overflow.png")
         compose.onNodeWithTag("ws16at-next").assertIsNotEnabled()
         compose.onNodeWithTag("ws16bh-spine-" + many.last().id)
             .assertIsDisplayed().performClick()
