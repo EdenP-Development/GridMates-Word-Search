@@ -1,3 +1,5 @@
+**December 15 — [WS-R04 recovery and Android captures](devlog/2026-12-15_WS_R04_recovery.md).** [PR #200](https://github.com/EdenP-Development/GridMates-Word-Search/pull/200) tested b38adfafea00a5a745d629a8616c8e40108c7943. Matched QA trio, sculpted bindings and shared journal art landed. Android 49640137197 passed 18/18, art isolation 49640137183 passed. Next unify the Home ledge and Library cabinet in quieter walnut, including blank bindings and previews. Preserve signed 128 and Woodland-only release. Owner visual review, handset checks and durable expansion migration remain open. Older entries below are historical.
+
 **December 14 — [Approved art direction and native Woodland journal](devlog/2026-12-14_WS_R04_woodland_journal.md).** Bookmark, resume and chapter return verified. Android suite incomplete after adb 255. No owner build.
 
 **December 14 — [Matched books and room studies](devlog/2026-12-14_WS_R02_matched_books.md).** Updated existing art guide, two design masters, no runtime change or build.
