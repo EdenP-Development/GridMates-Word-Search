@@ -1,5 +1,17 @@
 package com.playereden.gridmates.wordsearch
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.window.Dialog
 import android.animation.ValueAnimator
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,7 +69,6 @@ import kotlin.math.roundToInt
 
 internal class LibraryBindingArt(
     val playable: Map<WordTheme, ImageBitmap>,
-    val covers: Map<WordTheme, ImageBitmap>,
     val decorative: List<ImageBitmap>
 )
 
@@ -74,15 +85,6 @@ internal fun rememberLibraryBindingArt(themes: Set<WordTheme> = WordTheme.entrie
                 themes.associateWith { theme ->
                     load(requireNotNull(matchedQaBookArtPath(theme, BookArtKind.SPINE)))
                 },
-                themes.mapNotNull { theme ->
-                    runCatching {
-                        val path = requireNotNull(matchedQaBookArtPath(theme, BookArtKind.COVER))
-                        val original = requireNotNull(decodeBookArt(context, path))
-                        val cropped = android.graphics.Bitmap.createBitmap(original, 0, 0,
-                            original.width, coverHeightAboveShelf(original))
-                        theme to cropped.asImageBitmap()
-                    }.getOrNull()
-                }.toMap(),
                 listOf("tobacco", "auburn", "slate").map { load("ws35/spines/$it.png") }
             )
         }.getOrNull()
@@ -100,9 +102,13 @@ internal fun LibraryBindingShelf(
     onBookSelected: (String) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
-        // Keep the same slot centers as the collection grows.
-        // Keep the original slot centres and the 56 dp playable hit areas.
-        // Fit the actual leather, not a fixed thumbnail inside another gutter.
+        // Round down once so the last lane never absorbs a rounding error.
+        val density = LocalDensity.current
+        val bindingHeight = (maxHeight - 6.dp).coerceAtLeast(12.dp)
+        val laneWidth = with(density) {
+            minOf((constraints.maxWidth / slotCount).toDp(), bookSlot * 1.25f,
+                (bindingHeight * .255f).coerceAtLeast(48.dp))
+        }
         val decorativeCount = (slotCount - books.size).coerceAtLeast(0)
         val decorativeFinish = remember {
             ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
@@ -112,7 +118,6 @@ internal fun LibraryBindingShelf(
                 0f, 0f, 0f, 1f, 0f
             )))
         }
-        val bindingHeight = (maxHeight - 6.dp).coerceAtLeast(12.dp)
         Row(
             Modifier.align(Alignment.BottomCenter)
                 .testTag("ws35-binding-shelf-$shelfIndex"),
@@ -127,7 +132,7 @@ internal fun LibraryBindingShelf(
                     WordTheme.SPACE -> 1f
                     WordTheme.GARDEN -> .99f
                 }
-                val size = fittedBindingHeight(bitmap, bookSlot - 1.dp, bindingHeight) * heightScale
+                val size = fittedBindingHeight(bitmap, laneWidth, bindingHeight) * heightScale
                 val interaction = remember(book.id) { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val lift by animateFloatAsState(
@@ -136,7 +141,7 @@ internal fun LibraryBindingShelf(
                     label = "library-binding"
                 )
                 Box(
-                    Modifier.width(bookSlot).height(size.coerceAtLeast(48.dp))
+                    Modifier.width(laneWidth).height(size.coerceAtLeast(48.dp))
                         .semantics { contentDescription = "Open $title" }
                         .clickable(
                             interactionSource = interaction,
@@ -150,34 +155,68 @@ internal fun LibraryBindingShelf(
                     ShelfBinding(bitmap, size, title, lift)
                 }
             }
-            repeat(decorativeCount) { index ->
-                val position = books.size + index
-                val style = shelfIndex + position
-                // Short bays hold two slim books in a placeholder slot. The
-                // slot itself remains inert and can become one playable title.
-                val pair = bindingHeight < bookSlot * 3.25f
-                val copies = if (pair) 2 else 1
-                val lane = bookSlot / copies
+            if (decorativeCount > 0) {
+                // One accessible action per group. Blanks never enter onBookSelected.
+                var browsing by remember(shelfIndex, books.size) { mutableStateOf(false) }
+                val first = shelfIndex + books.size
                 Row(
-                    Modifier.width(bookSlot).testTag("ws35-binding-blank-$shelfIndex-$position"),
+                    Modifier.testTag("future-bindings-$shelfIndex")
+                        .semantics { contentDescription = "Untitled books · Coming Soon" }
+                        .clickable(role = Role.Button) { browsing = true },
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    repeat(copies) { copy ->
-                        val variant = style * copies + copy
+                    repeat(decorativeCount) { index ->
+                        val position = books.size + index
+                        val variant = first + index
                         val bitmap = art.decorative[variant % art.decorative.size]
-                        val heightScale = when (variant % 4) {
-                            0 -> .94f
-                            1 -> .99f
-                            2 -> .91f
-                            else -> .97f
+                        val scale = when (variant % 4) {
+                            0 -> .97f
+                            1 -> 1f
+                            2 -> .94f
+                            else -> .99f
                         }
-                        val size = fittedBindingHeight(bitmap, lane - 1.dp, bindingHeight) * heightScale
-                        Box(Modifier.width(lane), contentAlignment = Alignment.BottomCenter) {
+                        val size = fittedBindingHeight(bitmap, laneWidth, bindingHeight) * scale
+                        Box(Modifier.width(laneWidth).testTag("ws35-binding-blank-$shelfIndex-$position"),
+                            contentAlignment = Alignment.BottomCenter) {
                             ShelfBinding(bitmap, size, finish = decorativeFinish)
                         }
                     }
                 }
+                if (browsing) {
+                    FutureVolume(art.decorative[first % art.decorative.size], decorativeFinish) {
+                        browsing = false
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun FutureVolume(binding: ImageBitmap, finish: ColorFilter, close: () -> Unit) {
+    Dialog(onDismissRequest = close) {
+        val paper = Color(0xFFFFF0CE)
+        val ink = Color(0xFF40291C)
+        val edge = RoundedCornerShape(16.dp)
+        Column(
+            Modifier.testTag("future-volume").background(paper, edge)
+                .border(3.dp, Color(0xFFA97838), edge)
+                .verticalScroll(rememberScrollState()).padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(binding, null, Modifier.height(128.dp), colorFilter = finish)
+                Box(Modifier.size(88.dp, 124.dp)
+                    .background(Brush.horizontalGradient(listOf(
+                        Color(0xFF35251D), Color(0xFF795338), Color(0xFF583824)
+                    )), RoundedCornerShape(4.dp))
+                    .padding(7.dp).border(1.dp, Color(0xFFC29C62), RoundedCornerShape(3.dp)))
+            }
+            Text("Coming Soon", color = ink, fontFamily = GridMatesStoryTypeface,
+                style = MaterialTheme.typography.headlineSmall)
+            Text("Your library is growing. This spot is saved for a new puzzle book.", color = ink)
+            Button(onClick = close) { Text("Return to Library") }
         }
     }
 }
@@ -265,93 +304,6 @@ private fun LibraryBindingTitle(title: String, bindingWidth: Dp) {
                 (width * .44f - label.width / 2f).roundToInt(),
                 (height * .58f - label.height / 2f).roundToInt()
             ) { rotationZ = 90f }
-        }
-    }
-}
-
-
-/** One volume per tall tier, with a paired lower bay on short cabinets. Empty positions contain
- * only unlettered leather. All destinations use the original catalog ID. */
-@Composable
-internal fun DisplayBookShelf(
-    books: List<PuzzleBook>, art: LibraryBindingArt, tier: Int, paired: Boolean, height: Dp,
-    onBookSelected: (String) -> Unit
-) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(height)
-        .testTag("display-shelf-$tier")) {
-        val bay = maxWidth
-        val usable = (maxHeight - 8.dp).coerceAtLeast(48.dp)
-        // Preserve the original 480 x 640 proportions. The covers have a
-        // transparent top margin. Anchor the visible bottom on the wood.
-        val coverWidth = minOf(usable * .83f, bay * (if (paired) .49f else .67f))
-        val flank = (bay - coverWidth * (if (paired) 2 else 1)) / 2
-        // Stagger alternate covers by one binding without moving any slot
-        // when the number of available titles changes.
-        val shift = if (paired || tier == 0 || flank < 38.dp) 0.dp
-            else minOf(flank * .43f, usable * .22f) * (if (tier == 1) -1 else 1)
-        Row(Modifier.align(Alignment.BottomCenter), verticalAlignment = Alignment.Bottom) {
-            DisplayFill(art, flank + shift, usable, tier * 5, "display-left-$tier")
-            repeat(if (paired) 2 else 1) { slot ->
-                val book = books.getOrNull(slot)
-                if (book == null) {
-                    DisplayFill(art, coverWidth, usable, 1 + slot * 3, "display-blank-$tier-$slot")
-                } else {
-                    val interaction = remember(book.id) { MutableInteractionSource() }
-                    val pressed by interaction.collectIsPressedAsState()
-                    val lift by animateFloatAsState(if (pressed) 1f else 0f,
-                        tween(if (ValueAnimator.areAnimatorsEnabled()) 110 else 0),
-                        label = "display-cover")
-                    val cover = art.covers.getValue(book.theme)
-                    val title = book.title.removeSuffix(" · TEST BOOK")
-                    Box(Modifier.width(coverWidth).height(minOf(usable, coverWidth * (cover.height.toFloat() / cover.width)))
-                        .semantics { contentDescription = "Open $title" }
-                        .clickable(interactionSource = interaction, indication = null,
-                            role = Role.Button, onClick = { onBookSelected(book.id) })
-                        .testTag("ws16bh-spine-" + book.id),
-                        contentAlignment = Alignment.BottomCenter) {
-                        Canvas(Modifier.matchParentSize()) {
-                            drawOval(Color(0xA3180904), Offset(-2.dp.toPx(), size.height - 7.dp.toPx()),
-                                Size(size.width + 4.dp.toPx(), 10.dp.toPx()))
-                        }
-                        Image(cover, contentDescription = null, alignment = Alignment.BottomCenter,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize().testTag("display-cover-" + book.id)
-                                .graphicsLayer {
-                                    translationY = 2.dp.toPx() - lift * 4.dp.toPx()
-                                    scaleX = 1f + .018f * lift
-                                    scaleY = scaleX
-                                })
-                    }
-                }
-            }
-            DisplayFill(art, flank - shift, usable, tier * 5 + 2, "display-right-$tier")
-        }
-    }
-}
-
-@Composable
-private fun DisplayFill(art: LibraryBindingArt, width: Dp, height: Dp, seed: Int, tag: String) {
-    if (width < 16.dp) {
-        Box(Modifier.width(width))
-        return
-    }
-    val count = (width.value / (height.value * .22f)).roundToInt().coerceIn(1, 8)
-    val lane = width / count
-    Row(Modifier.width(width).testTag(tag), verticalAlignment = Alignment.Bottom) {
-        repeat(count) { i ->
-            val index = seed + i
-            val bitmap = art.decorative[index % art.decorative.size]
-            val scale = when (index % 4) {
-                0 -> .94f
-                1 -> .99f
-                2 -> .90f
-                else -> .97f
-            }
-            val size = fittedBindingHeight(bitmap, lane - 1.dp, height * .88f) * scale
-            Box(Modifier.width(lane), contentAlignment = Alignment.BottomCenter) {
-                ShelfBinding(bitmap, size, finish = ColorFilter.tint(
-                    Color(0xFFBBA695), androidx.compose.ui.graphics.BlendMode.Modulate))
-            }
         }
     }
 }

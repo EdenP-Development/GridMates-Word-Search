@@ -23,7 +23,8 @@ def main():
     for case in (
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations",
         "packedCaseShowsAllThreeBooksAndSceneryAtLargeText",
-        "shortCabinetPairsTheLowerCovers",
+        "shortCabinetPacksSpines",
+        "newBooksReplacePlaceholdersInShelfOrder",
         "packedCaseSwipesToMorePlayableBooks",
     ):
         device.instrument(f"QaActualBookcaseAndroidTest#{case}", 1)

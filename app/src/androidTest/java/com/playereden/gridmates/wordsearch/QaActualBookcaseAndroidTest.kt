@@ -107,16 +107,16 @@ class QaActualBookcaseAndroidTest {
                 layout.getLineEnd(lastLine, visibleEnd = true) == "Your Library".length
         })
         val titleBottom = title.fetchSemanticsNode().boundsInRoot.bottom
-        for ((index, book) in catalog.books.withIndex()) {
+        for (book in catalog.books) {
             val spine = compose.onNode(
                 hasTestTag("ws16bh-spine-" + book.id) and
-                    hasAnyAncestor(hasTestTag("display-shelf-$index"))
+                    hasAnyAncestor(hasTestTag("ws16at-movable-shelf-0"))
             ).assertIsDisplayed()
             assertTrue(spine.fetchSemanticsNode().boundsInRoot.top > titleBottom)
         }
         compose.onNodeWithTag("ws16at-movable-shelf-1").assertIsDisplayed()
         captureLibrary("bookcase-large-type.png")
-        compose.onNodeWithTag("display-left-0")
+        compose.onNodeWithTag("ws35-binding-blank-1-2", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag("ws16bk-bookcase-pager").assertDoesNotExist()
         compose.onNodeWithTag("ws16bh-spine-" + garden.id).performClick()
@@ -143,31 +143,29 @@ class QaActualBookcaseAndroidTest {
 
         val woodlandSpine = compose.onNodeWithTag("ws16bh-spine-" + woodland.id).assertIsDisplayed()
         val woodlandCenter = woodlandSpine.fetchSemanticsNode().boundsInRoot.center.x
-        val gardenSlot = compose.onNodeWithTag("display-blank-1-0")
+        val gardenSlot = compose.onNodeWithTag("ws35-binding-blank-0-1", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
         val gardenCenter = gardenSlot.fetchSemanticsNode().boundsInRoot.center.x
-        compose.onNodeWithTag("display-blank-2-0").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag("ws35-binding-blank-1-0", useUnmergedTree = true).assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag("ws16bk-bookcase-pager").assertDoesNotExist()
         captureLibrary("bookcase-one-volume.png")
+        compose.onNodeWithTag("future-bindings-0").performClick()
+        compose.onNodeWithText("Coming Soon").assertIsDisplayed()
+        compose.onNodeWithTag("library-view-pages").assertDoesNotExist()
+        compose.onNodeWithText("Return to Library").performClick()
+        compose.onNodeWithTag("future-volume").assertDoesNotExist()
+        compose.runOnIdle { assertTrue(openedBookId == null) }
 
         compose.runOnIdle { visibleCatalog = BookCatalog(listOf(woodland, garden)) }
         gardenSlot.assertDoesNotExist()
         val gardenSpine = compose.onNodeWithTag("ws16bh-spine-" + garden.id).assertIsDisplayed()
         assertEquals(gardenCenter, gardenSpine.fetchSemanticsNode().boundsInRoot.center.x, 1f)
         assertEquals(woodlandCenter, woodlandSpine.fetchSemanticsNode().boundsInRoot.center.x, 1f)
-        compose.onNodeWithTag("display-blank-2-0").assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag("ws35-binding-blank-0-2", useUnmergedTree = true).assertIsDisplayed().assertHasNoClickAction()
         captureLibrary("bookcase-two-volumes.png")
 
         compose.runOnIdle { visibleCatalog = catalog }
-        for (book in catalog.books) {
-            compose.onNodeWithTag("display-cover-" + book.id, useUnmergedTree = true)
-                .assertIsDisplayed()
-        }
-        val upper = woodlandSpine.fetchSemanticsNode().boundsInRoot
-        val middle = compose.onNodeWithTag("ws16bh-spine-" + space.id).fetchSemanticsNode().boundsInRoot
-        val lower = gardenSpine.fetchSemanticsNode().boundsInRoot
-        assertTrue(upper.bottom < middle.top && middle.bottom < lower.top)
         captureLibrary("bookcase-three-volumes.png")
         compose.onNodeWithTag("ws16bh-spine-" + garden.id).performClick()
         compose.onNodeWithText("Garden").assertIsDisplayed()
@@ -175,7 +173,7 @@ class QaActualBookcaseAndroidTest {
         compose.runOnIdle { assertEquals(garden.id, openedBookId) }
     }
 
-    @Test fun shortCabinetPairsTheLowerCovers() {
+    @Test fun shortCabinetPacksSpines() {
         var selected: String? = null
         compose.setContent {
             GridMatesTheme {
@@ -189,7 +187,7 @@ class QaActualBookcaseAndroidTest {
         val right = compose.onNodeWithTag("ws16bh-spine-" + garden.id).assertIsDisplayed()
         val a = left.fetchSemanticsNode().boundsInRoot
         val b = right.fetchSemanticsNode().boundsInRoot
-        assertTrue(a.right <= b.left && a.bottom == b.bottom)
+        assertTrue(kotlin.math.abs(a.right - b.left) < 2f && a.bottom == b.bottom)
         captureLibrary("bookcase-short.png")
         right.performClick()
         compose.runOnIdle { assertEquals(garden.id, selected) }
@@ -235,8 +233,7 @@ class QaActualBookcaseAndroidTest {
     }
 
     @Test fun newBooksReplacePlaceholdersInShelfOrder() {
-        val initial = listOf(woodland, space, fixture(WordTheme.SPACE, "second-space", 'c'))
-        var books by mutableStateOf(initial)
+        var books by mutableStateOf(catalog.books)
         val fourth = fixture(WordTheme.WOODLAND, "fourth", 'd')
         val fifth = fixture(WordTheme.SPACE, "fifth", 'e')
         compose.setContent {
@@ -253,10 +250,10 @@ class QaActualBookcaseAndroidTest {
             hasTestTag("ws16bh-spine-" + book.id) and
                 hasAnyAncestor(hasTestTag("ws16at-movable-shelf-$shelf"))
         )
-        val originalCenters = initial.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x }
-        val fourthSlot = compose.onNodeWithTag("ws35-binding-blank-0-3")
+        val originalCenters = catalog.books.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x }
+        val fourthSlot = compose.onNodeWithTag("ws35-binding-blank-0-3", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
-        val fifthSlot = compose.onNodeWithTag("ws35-binding-blank-1-0")
+        val fifthSlot = compose.onNodeWithTag("ws35-binding-blank-1-0", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
         val fourthCenter = fourthSlot.fetchSemanticsNode().boundsInRoot.center.x
         val fifthCenter = fifthSlot.fetchSemanticsNode().boundsInRoot.center.x
@@ -270,7 +267,7 @@ class QaActualBookcaseAndroidTest {
         fifthSlot.assertDoesNotExist()
         assertEquals(fifthCenter, spine(fifth, 1).fetchSemanticsNode().boundsInRoot.center.x, 1f)
         assertEquals(originalCenters,
-            initial.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x })
+            catalog.books.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x })
     }
 
     @Test fun packedCaseSwipesToMorePlayableBooks() {

@@ -164,7 +164,7 @@ internal fun bookArtSampleSize(width: Int, height: Int): Int {
     return sample
 }
 
-internal fun decodeBookArt(context: Context, path: String): Bitmap? {
+private fun decodeBookArt(context: Context, path: String): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     context.assets.open(path).use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -176,7 +176,7 @@ internal fun decodeBookArt(context: Context, path: String): Bitmap? {
 }
 
 /** Trim clear rows below the cover while preserving the bundled bitmap. */
-internal fun coverHeightAboveShelf(bitmap: Bitmap): Int {
+private fun coverHeightAboveShelf(bitmap: Bitmap): Int {
     if (!bitmap.hasAlpha()) return bitmap.height
     val pixels = IntArray(bitmap.width)
     for (y in bitmap.height - 1 downTo 0) {
