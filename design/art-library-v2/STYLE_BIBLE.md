@@ -4,6 +4,8 @@
 
 ## December 14 — Matched book family for Home, Library and journal
 
+**Direction approved December 14.** [Native Woodland prototype](../concepts/2026-12-14/woodland-review.jpg) uses the original owl with a separate forest background. The cabinet, Home wood and other themes still need the coordinated treatment. The direction is approved, while production and handset acceptance remain open.
+
 Owner requirement: a spine must read as the very same book as its front. The scenes should belong to one game. [Edition study](../concepts/2026-12-14/clothbound-plate.png) · [Home, Library and journal composition](../concepts/2026-12-14/clothbound-scene.png) · [current emulator reference](../concepts/2026-12-14/reading-nook.jpg). The first two are art direction studies. Use their composition and original illustrations as references only. The game supplies typography, routes, page counts, state and controls.
 
 ### Repeatable recipe
