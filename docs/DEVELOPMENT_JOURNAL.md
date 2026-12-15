@@ -1,3 +1,5 @@
+**December 14 — [Original books and growing spine Library](devlog/2026-12-14_WS_R03_R04.md).** 4da4f99 passed both workflows after one Android retry. Public expansion remains gated.
+
 **December 14 — Book identity checks and visual direction.** [WS-R01/R02 pass record](devlog/2026-12-14_WS_R01_R02.md) · Android QA and art isolation passed, including 13 emulator tests.
 
 **Regular-chat handoff and tighter book spines (December 6).** Recorded the owner’s close-packed spine direction and the development split. Start with Woodland catalog and save mapping in regular ChatGPT. Take the first integrated shelf art comparison in Work. [Handoff](devlog/2026-12-06_WORD_SEARCH_REGULAR_CHAT_HANDOFF.md)
