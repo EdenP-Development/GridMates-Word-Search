@@ -151,16 +151,22 @@ class QaActualBookcaseAndroidTest {
         compose.onNodeWithTag("ws35-binding-blank-1-0", useUnmergedTree = true).assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag("ws16bk-bookcase-pager").assertDoesNotExist()
         captureLibrary("bookcase-one-volume.png")
-        compose.onNodeWithTag("future-bindings-0").performClick()
+        // A physical center tap hits the middle binding. Exercise the
+        // accessible group action independently of the three touch targets.
+        compose.onNodeWithTag("future-bindings-0")
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Coming Soon").assertIsDisplayed()
         compose.onNodeWithTag("library-view-pages").assertDoesNotExist()
-        compose.onNodeWithTag("blank-cover-auburn").assertIsDisplayed()
         captureLibrary("bookcase-blank.png", dialog = true)
+        compose.onNodeWithTag("blank-cover-auburn").assertIsDisplayed()
         compose.onNodeWithText("Return to Library").performClick()
-        compose.onNodeWithTag("ws35-binding-blank-0-2", useUnmergedTree = true)
-            .performTouchInput { click() }
-        compose.onNodeWithTag("blank-cover-slate").assertIsDisplayed()
-        compose.onNodeWithText("Return to Library").performClick()
+        // The lower shelf is empty even on a three-slot phone.
+        listOf("auburn", "slate", "tobacco").forEachIndexed { index, finish ->
+            compose.onNodeWithTag("ws35-binding-blank-1-$index", useUnmergedTree = true)
+                .performTouchInput { click() }
+            compose.onNodeWithTag("blank-cover-$finish").assertIsDisplayed()
+            compose.onNodeWithText("Return to Library").performClick()
+        }
         compose.onNodeWithTag("future-volume").assertDoesNotExist()
         compose.runOnIdle { assertTrue(openedBookId == null) }
 
