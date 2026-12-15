@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -67,6 +68,8 @@ import com.playereden.gridmates.wordsearch.core.PuzzleBook
 import com.playereden.gridmates.wordsearch.core.WordTheme
 import kotlin.math.roundToInt
 
+private val blankFinishes = listOf("tobacco", "auburn", "slate")
+
 internal class LibraryBindingArt(
     val playable: Map<WordTheme, ImageBitmap>,
     val decorative: List<ImageBitmap>
@@ -85,7 +88,7 @@ internal fun rememberLibraryBindingArt(themes: Set<WordTheme> = WordTheme.entrie
                 themes.associateWith { theme ->
                     load(requireNotNull(matchedQaBookArtPath(theme, BookArtKind.SPINE)))
                 },
-                listOf("tobacco", "auburn", "slate").map { load("ws35/spines/$it.png") }
+                blankFinishes.map { load("ws35/spines/$it.png") }
             )
         }.getOrNull()
     }
@@ -157,12 +160,12 @@ internal fun LibraryBindingShelf(
             }
             if (decorativeCount > 0) {
                 // One accessible action per group. Blanks never enter onBookSelected.
-                var browsing by remember(shelfIndex, books.size) { mutableStateOf(false) }
+                var preview by remember(shelfIndex, books.size) { mutableStateOf<Int?>(null) }
                 val first = shelfIndex + books.size
                 Row(
                     Modifier.testTag("future-bindings-$shelfIndex")
                         .semantics { contentDescription = "Untitled books · Coming Soon" }
-                        .clickable(role = Role.Button) { browsing = true },
+                        .clickable(role = Role.Button) { preview = first },
                     verticalAlignment = Alignment.Bottom
                 ) {
                     repeat(decorativeCount) { index ->
@@ -176,15 +179,19 @@ internal fun LibraryBindingShelf(
                             else -> .99f
                         }
                         val size = fittedBindingHeight(bitmap, laneWidth, bindingHeight) * scale
-                        Box(Modifier.width(laneWidth).testTag("ws35-binding-blank-$shelfIndex-$position"),
+                        // Touch selects the actual finish. Keyboard and TalkBack use the
+                        // group's first book without repeating identical actions.
+                        Box(Modifier.width(laneWidth).testTag("ws35-binding-blank-$shelfIndex-$position")
+                            .pointerInput(variant) { detectTapGestures { preview = variant } },
                             contentAlignment = Alignment.BottomCenter) {
                             ShelfBinding(bitmap, size, finish = decorativeFinish)
                         }
                     }
                 }
-                if (browsing) {
-                    FutureVolume(art.decorative[first % art.decorative.size], decorativeFinish) {
-                        browsing = false
+                preview?.let { variant ->
+                    val index = variant % art.decorative.size
+                    FutureVolume(blankFinishes[index], art.decorative[index], decorativeFinish) {
+                        preview = null
                     }
                 }
             }
@@ -193,7 +200,18 @@ internal fun LibraryBindingShelf(
 }
 
 @Composable
-private fun FutureVolume(binding: ImageBitmap, finish: ColorFilter, close: () -> Unit) {
+private fun FutureVolume(name: String, binding: ImageBitmap, finish: ColorFilter, close: () -> Unit) {
+    // The public Woodland package keeps its approved assets until art promotion.
+    val context = LocalContext.current
+    val cover = remember(context, name) {
+        try {
+            context.assets.open("ws35/blank-covers/$name.png").use {
+                BitmapFactory.decodeStream(it)?.asImageBitmap()
+            }
+        } catch (_: java.io.IOException) {
+            null
+        }
+    }
     Dialog(onDismissRequest = close) {
         val paper = Color(0xFFFFF0CE)
         val ink = Color(0xFF40291C)
@@ -205,7 +223,10 @@ private fun FutureVolume(binding: ImageBitmap, finish: ColorFilter, close: () ->
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (cover != null) {
+                Image(cover, null, Modifier.height(148.dp).testTag("blank-cover-$name"),
+                    contentScale = ContentScale.Fit)
+            } else Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(binding, null, Modifier.height(128.dp), colorFilter = finish)
                 Box(Modifier.size(88.dp, 124.dp)
                     .background(Brush.horizontalGradient(listOf(
@@ -216,7 +237,7 @@ private fun FutureVolume(binding: ImageBitmap, finish: ColorFilter, close: () ->
             Text("Coming Soon", color = ink, fontFamily = GridMatesStoryTypeface,
                 style = MaterialTheme.typography.headlineSmall)
             Text("Your library is growing. This spot is saved for a new puzzle book.", color = ink)
-            Button(onClick = close) { Text("Return to Library") }
+            GridMatesIllustratedPill("Return to Library", close)
         }
     }
 }

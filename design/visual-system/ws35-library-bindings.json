@@ -106,5 +106,60 @@
       ],
       "rgba_sha256": "40bbd6dbae7bdd40ca490aac02bdfb03550918e9ca4e3e176bf12ee7efb96aa8"
     }
+  ],
+  "blank_master": {
+    "format": "PNG RGBA",
+    "generator": "ImageGen",
+    "generation_id": "exec-b1235a60-f7f4-4da8-a9f6-df24aa555a5e",
+    "review_status": "QA candidate",
+    "dimensions": [
+      1881,
+      836
+    ],
+    "sha256": "d59e3cc2faa84227dc0309a9196dbb7b5aa307a4ff7ff4e0191d28020bf9e9cd",
+    "parts": [
+      "blank-covers-00.part",
+      "blank-covers-01.part",
+      "blank-covers-02.part",
+      "blank-covers-03.part",
+      "blank-covers-04.part",
+      "blank-covers-05.part",
+      "blank-covers-06.part",
+      "blank-covers-07.part",
+      "blank-covers-08.part",
+      "blank-covers-09.part"
+    ]
+  },
+  "blank_covers": [
+    {
+      "name": "tobacco",
+      "cell": 0,
+      "dimensions": [
+        360,
+        413
+      ],
+      "rgba_sha256": "c16864de0c8c42ea157e5b070015489da445299942555e67027d8b3f987f1619",
+      "png_sha256": "af1fb0ebba0bd48ebdb1747cb26d37f049ddd52a7d02c1a78e6535718fd30f3e"
+    },
+    {
+      "name": "auburn",
+      "cell": 1,
+      "dimensions": [
+        360,
+        413
+      ],
+      "rgba_sha256": "dc93430b41e46e70d969e022fec0d921680d11e3b02f1b84f09e50d0579b635b",
+      "png_sha256": "261716752987fd79a9218dd9749b8394525740ffdd0d3a616ae7189b01f2a7f0"
+    },
+    {
+      "name": "slate",
+      "cell": 2,
+      "dimensions": [
+        360,
+        410
+      ],
+      "rgba_sha256": "ac6b49d6bec3ae4960fa9413fcf1ca4a112103a850ac95bad7759ab7991ab648",
+      "png_sha256": "29cecc04197c8a478da3fee0cd9465127e2fc6b9d4178f2eda5d170722629844"
+    }
   ]
 }

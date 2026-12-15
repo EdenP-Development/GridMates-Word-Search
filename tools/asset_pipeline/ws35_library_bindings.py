@@ -65,6 +65,25 @@ def import_bindings(manifest: dict) -> None:
         print(f"{asset['id']} {sprite.width}x{sprite.height} {sha(path.read_bytes())}")
 
 
+    covers = read_atlas(manifest["blank_master"])
+    for asset in manifest["blank_covers"]:
+        sprite = export_cover(covers, asset["cell"])
+        if sprite.size != tuple(asset["dimensions"]) or sha(sprite.tobytes()) != asset["rgba_sha256"]:
+            raise ValueError(f"Blank cover pixels changed: {asset['name']}")
+        path = ASSETS / "ws35/blank-covers" / (asset["name"] + ".png")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        sprite.save(path, optimize=True)
+        print(f"Blank cover {asset['name']} {sha(path.read_bytes())}")
+
+
+def export_cover(atlas: Image.Image, cell: int) -> Image.Image:
+    # Same alpha cleanup and transparent gutter as the matching leather bindings.
+    width = atlas.width // 3
+    sprite = isolate_binding(atlas, width * cell, width * (cell + 1))
+    sprite.thumbnail((360, 480), Image.Resampling.LANCZOS)
+    return sprite
+
+
 def verify_apk(manifest: dict, debug: Path, release: Path | None) -> None:
     prefix = "assets/" + ASSET_PREFIX
     with ZipFile(debug) as apk:
@@ -73,7 +92,12 @@ def verify_apk(manifest: dict, debug: Path, release: Path | None) -> None:
         expected = {prefix + asset["name"] + ".png" for asset in manifest["bindings"]}
         if assets != expected:
             raise ValueError(f"WS35 debug asset mismatch: {assets ^ expected}")
-        for entry in sorted(expected):
+        covers = {"assets/ws35/blank-covers/" + item["name"] + ".png"
+                  for item in manifest["blank_covers"]}
+        actual = {name for name in apk.namelist() if name.startswith("assets/ws35/blank-covers/")}
+        if covers != actual:
+            raise ValueError(f"WS35 blank cover mismatch: {covers ^ actual}")
+        for entry in sorted(expected | covers):
             source = ASSETS / entry.removeprefix("assets/")
             if apk.read(entry) != source.read_bytes():
                 raise ValueError(f"WS35 packaged sprite differs: {entry}")
@@ -81,7 +105,7 @@ def verify_apk(manifest: dict, debug: Path, release: Path | None) -> None:
         with ZipFile(release) as apk:
             if any(name.startswith("assets/ws35/") for name in apk.namelist()):
                 raise ValueError("WS35 candidate bindings escaped into the release APK")
-    print(f"WS35 verified {len(expected)} source-matched debug bindings"
+    print(f"WS35 verified {len(expected)} source-matched debug bindings and {len(covers)} blank covers"
           + (" and release isolation" if release is not None else ""))
 
 

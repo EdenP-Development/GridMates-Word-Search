@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -153,7 +154,12 @@ class QaActualBookcaseAndroidTest {
         compose.onNodeWithTag("future-bindings-0").performClick()
         compose.onNodeWithText("Coming Soon").assertIsDisplayed()
         compose.onNodeWithTag("library-view-pages").assertDoesNotExist()
+        compose.onNodeWithTag("blank-cover-auburn").assertIsDisplayed()
         captureLibrary("bookcase-blank.png", dialog = true)
+        compose.onNodeWithText("Return to Library").performClick()
+        compose.onNodeWithTag("ws35-binding-blank-0-2", useUnmergedTree = true)
+            .performTouchInput { click() }
+        compose.onNodeWithTag("blank-cover-slate").assertIsDisplayed()
         compose.onNodeWithText("Return to Library").performClick()
         compose.onNodeWithTag("future-volume").assertDoesNotExist()
         compose.runOnIdle { assertTrue(openedBookId == null) }
