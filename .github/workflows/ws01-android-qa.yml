@@ -610,7 +610,20 @@ jobs:
           ram-size: 3072M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
-          script: python3 scripts/ws_startup_branding_emulator.py
+          script: python3 scripts/ws_startup_branding_emulator.py startup
+      - name: Exercise Home and Library on a fresh offline emulator
+        if: steps.startup-test-prep.outcome == 'success'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          avd-name: word-search-library
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          script: python3 scripts/ws_startup_branding_emulator.py library
       - name: Archive startup and Woodland device test results
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
         uses: actions/upload-artifact@v4

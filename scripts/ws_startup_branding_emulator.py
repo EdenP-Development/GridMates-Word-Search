@@ -2,11 +2,12 @@
 
 from pathlib import Path
 import subprocess
+import sys
 
 import ws_beta_import_emulator as device
 
 
-def main():
+def main(suite="all"):
     device.REPORT = Path("startup-report")
     device.REPORT.mkdir(exist_ok=True)
     device.adb("install", "app/build/outputs/apk/debug/app-debug.apk")
@@ -15,10 +16,20 @@ def main():
     device.adb("shell", "svc", "data", "disable")
     device.adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
     device.adb("shell", "wm", "dismiss-keyguard")
+    if suite in ("all", "startup"):
+        verify_startup()
+    if suite in ("all", "library"):
+        verify_library()
+
+
+def verify_startup():
     device.instrument("StartupBrandingAndroidTest", 5)
     print("PASS: 5 Android startup overlay tests with Wi-Fi and mobile data disabled.")
     device.instrument("WoodlandOpeningRestoreAndroidTest", 5)
     print("PASS: five Woodland restore and migration cases, including mixed-catalog preservation, replay, corruption and pending-journal recovery.")
+
+
+def verify_library():
     device.instrument("QaActualBookcaseAndroidTest#originalEditionEvidence", 1)
     boards = device.adb("exec-out", "run-as", device.QA, "cat", "files/original-books.tsv")
     assert len(boards.splitlines()) == 64, "Expected 63 original pages and one header"
@@ -65,4 +76,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] not in ([], ["startup"], ["library"]):
+        raise SystemExit("Expected startup or library")
+    main(*sys.argv[1:])
