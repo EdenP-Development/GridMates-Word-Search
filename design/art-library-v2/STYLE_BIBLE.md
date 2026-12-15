@@ -2,6 +2,29 @@
 
 # GridMates: Word Search — Ornamental Art Library v2
 
+## December 14 — Matched book family for Home, Library and journal
+
+Owner requirement: a spine must read as the very same book as its front. The scenes should belong to one game. [Edition study](../concepts/2026-12-14/clothbound-plate.png) · [Home, Library and journal composition](../concepts/2026-12-14/clothbound-scene.png) · [current emulator reference](../concepts/2026-12-14/reading-nook.jpg). The first two are art direction studies. Use their composition and original illustrations as references only. The game supplies typography, routes, page counts, state and controls.
+
+### Repeatable recipe
+
+Use the discipline of Sudoku's [Collection](https://github.com/EdenP-Development/SudokuTogether/blob/c66c2d70eaaeae9a0ca37682963bf83a324dca97/docs/GRIDMATES_COLLECTION_ART_BIBLE.md) and [Mode](https://github.com/EdenP-Development/SudokuTogether/blob/c66c2d70eaaeae9a0ca37682963bf83a324dca97/docs/GRIDMATES_MODE_ART_BIBLE.md) guides. Start from a fixed original, such as woodland_owl.png, for the broad silhouette, rounded forest-ink contour, flat warm colors and restrained highlights. Keep fine texture on cloth and paper. A tiny subject must survive at shelf size.
+
+| Edition | Shared cloth | Shared emblem | Illustrated backdrop |
+| --- | --- | --- | --- |
+| Woodland | Pine green | Round GridMates owl | Evergreen hills and honey sunset |
+| Garden | Terracotta | Yellow sunflower with two leaves | Sage garden and cream fence |
+| Space | Indigo | Gold ringed planet | Periwinkle clouds and stars |
+| Future space on shelf | Muted sage, ochre or clay | None | No title, stats or invented content |
+
+1. Create one straight-on, wordless illustration per theme. Use the same approved emblem pixels on the front, spine and journal. Keep an isolated foreground and a simple background with a quiet center. The study's Garden flower varies in leaf shape and Space's rings vary in angle. Resolve this by reusing the emblem, never by prompting three independent redraws.
+2. Reuse the same matte cloth swatch on the binding, hinge and journal edge. Lock the paired gold rules, warm upper-left light, shallow contact shadow, cream type, arched cover window and title band. Use the existing approved family mark. Keep spine titles native, high contrast, and aligned regardless of title length. Avoid baked-in game state or generative lettering.
+3. Build the reading room from reusable parts. Use the same walnut lip and light direction for Home and Library. Fit a crown, side rails, recessed back and repeating ledges to the viewport. Let the shelf span the bay. Keep ornaments outside touch areas. Resting Library shows closely packed spines only. Slots hold whole bindings and overflow uses arrows and swipe. Preserve the stable selection and return page. Home keeps the cover wheel and a distinct Solo resume.
+4. Both preview types use the same paper, ink, margins, buttons and return treatment. In the journal repeat the scene in a short header, keep the bookmark separate from completion, and use real chapter/page data with explicit navigation. Shrink artwork before truncating functional text. Use a single forest primary action, quiet secondary actions and a honey accent for earned progress. Keep grid cells free of texture and ornaments.
+5. Generate only the next theme-specific illustration and emblem once the templates are proven. Validate one pair in native Home, Library, preview and journal at actual phone size before making a batch. Compare both the isolated components and adjacent surfaces. Check narrow screens, large text, focus, Back, a flat-motion path, empty and full shelves and overflow. Require legible names, an identical emblem, shared material and lighting, and no matte fringe or floating shelf contact. Keep existing identities and older art available until accepted.
+
+
+
 **Date:** 2026-11-15. **Status:** Owner-liked visual reference and preproduction asset candidates; NOT automatically approved for packaging or screen replacement.
 
 ## Why this exists

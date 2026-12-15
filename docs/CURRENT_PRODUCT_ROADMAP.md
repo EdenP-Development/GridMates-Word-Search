@@ -4,6 +4,10 @@
 
 **Owner direction:** Build 128 is a functional baseline, not visual acceptance or public release approval. Handset screenshots show flat/disjointed shelf and Home, repetitive ornamental controls, inconsistent puzzle headers, underwhelming Collection and Daily. Owner wants the historical Woodland, Garden and Space books reconsidered, potentially regenerated coordinated visual assets, and deep reuse of Sudoku and other project references. Preserve Word Search's own cozy book identity. Build for scale, not perfection.
 
+### December 14 — Matching covers and spines across the game
+
+December 14 — Matched books. The owner wants one cohesive style from cover to binding to journal and allows cabinet replacement. The clothbound proposal pairs a pine owl, terracotta sunflower and indigo planet. These are visual studies pending review. Current runtime is unchanged at 0b5dddf. Next test Woodland across Home, resting Library, both previews and journal with a shared emblem and matching materials. Keep Solo resume and all existing navigation. [Pairs](../design/concepts/2026-12-14/clothbound-plate.png) · [Room](../design/concepts/2026-12-14/clothbound-scene.png) · [Production recipe](../design/art-library-v2/STYLE_BIBLE.md). This revises the earlier recommendation to retain the current cabinet. Keep its responsive behavior. Use the strongest visual treatment after phone review.
+
 ### December 14 — Owner-approved library vision (supersedes earlier face-out shelf and inert-placeholder proposals)
 
 **Design intent:** A cohesive, cozy, repeatable GridMates Word Search game, with the feel of browsing a real home library. The owner explicitly authorizes replacing or overhauling existing artwork if it helps; do not preserve a weak asset solely because work was invested in it. Aim for polished, approachable store-quality presentation, not elaborate graphics or perfection. Use the existing hub artwork, branding, navigation and save standards; no new framework or maintenance burden.

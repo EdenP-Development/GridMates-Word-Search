@@ -1,3 +1,5 @@
+**December 14 — [Matched books and room studies](devlog/2026-12-14_WS_R02_matched_books.md).** Updated existing art guide, two design masters, no runtime change or build.
+
 **December 14 — [WS-R04 Reading Nook Home and matching blank covers](devlog/2026-12-14_WS_R04_reading_nook.md).** 0b5dddf passed Android and art checks. Signed 128 preserved.
 
 **December 14 — [Original books and growing spine Library](devlog/2026-12-14_WS_R03_R04.md).** 4da4f99 passed both workflows after one Android retry. Public expansion remains gated.
