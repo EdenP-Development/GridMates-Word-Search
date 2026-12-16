@@ -102,8 +102,8 @@ private fun WS16ATCabinetLayers(
             .coerceAtMost(maxHeight * 0.25f)
         val baseHeight = (maxWidth * (108f / 602f))
             .coerceAtMost(maxHeight * 0.15f)
-        val leftWidth = if (panel != null) maxWidth * .10f else maxWidth * (126f / 602f)
-        val rightWidth = if (panel != null) maxWidth * .10f else maxWidth * (120f / 602f)
+        val leftWidth = maxWidth * (126f / 602f)
+        val rightWidth = maxWidth * (120f / 602f)
         val backWidth = (maxWidth - leftWidth - rightWidth).coerceAtLeast(1.dp)
         val middleHeight = (maxHeight - crownHeight - baseHeight).coerceAtLeast(1.dp)
 
