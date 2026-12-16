@@ -101,6 +101,9 @@ class QaActualBookcaseAndroidTest {
             }
         }
         compose.onNodeWithTag("illustrated-cabinet").assertIsDisplayed()
+        for (theme in listOf("woodland", "space", "garden")) {
+            compose.onNodeWithTag("bound-spine-$theme", useUnmergedTree = true).assertIsDisplayed()
+        }
         val title = compose.onNodeWithText("Your Library").assertIsDisplayed()
         val textLayouts = mutableListOf<TextLayoutResult>()
         title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(textLayouts) }

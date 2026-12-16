@@ -72,7 +72,8 @@ private val blankFinishes = listOf("tobacco", "auburn", "slate")
 
 internal class LibraryBindingArt(
     val playable: Map<WordTheme, ImageBitmap>,
-    val decorative: List<ImageBitmap>
+    val decorative: List<ImageBitmap>,
+    val illustrated: Boolean
 )
 
 @Composable
@@ -84,11 +85,14 @@ internal fun rememberLibraryBindingArt(themes: Set<WordTheme> = WordTheme.entrie
                 context.assets.open(path).use {
                     checkNotNull(BitmapFactory.decodeStream(it)).asImageBitmap()
                 }
+            val bound = context.assets.list("ws35/bound-v1").orEmpty().isNotEmpty()
             LibraryBindingArt(
                 themes.associateWith { theme ->
-                    load(requireNotNull(matchedQaBookArtPath(theme, BookArtKind.SPINE)))
+                    if (bound) load("ws35/bound-v1/${theme.name.lowercase()}.png")
+                    else load(requireNotNull(matchedQaBookArtPath(theme, BookArtKind.SPINE)))
                 },
-                blankFinishes.map { load("ws35/spines/$it.png") }
+                blankFinishes.map { load(if (bound) "ws35/bound-v1/$it.png" else "ws35/spines/$it.png") },
+                bound
             )
         }.getOrNull()
     }
@@ -112,7 +116,7 @@ internal fun LibraryBindingShelf(
             minOf((constraints.maxWidth / slotCount).toDp(), bookSlot * 1.25f,
                 (bindingHeight * .255f).coerceAtLeast(48.dp))
         }
-        val illustrated = hasClothEdition(WordTheme.WOODLAND)
+        val illustrated = art.illustrated
         val decorativeCount = (slotCount - books.size).coerceAtLeast(0)
         val decorativeFinish = remember {
             ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
@@ -129,10 +133,13 @@ internal fun LibraryBindingShelf(
             verticalAlignment = Alignment.Bottom
         ) {
             books.forEach { book ->
-                val cloth = hasClothEdition(book.theme)
-                val bitmap = if (cloth) art.decorative.first() else art.playable.getValue(book.theme)
+                val bitmap = art.playable.getValue(book.theme)
                 val title = book.title.removeSuffix(" · TEST BOOK")
-                val heightScale = when (book.theme) {
+                val heightScale = if (illustrated) when (book.theme) {
+                    WordTheme.WOODLAND -> .96f
+                    WordTheme.SPACE -> 1f
+                    WordTheme.GARDEN -> .92f
+                } else when (book.theme) {
                     WordTheme.WOODLAND -> .98f
                     WordTheme.SPACE -> 1f
                     WordTheme.GARDEN -> .99f
@@ -157,7 +164,8 @@ internal fun LibraryBindingShelf(
                         .testTag("ws16bh-spine-" + book.id),
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    ShelfBinding(bitmap, size, title, lift, cloth = if (cloth) book.theme else null)
+                    ShelfBinding(bitmap, size, title, lift, cloth = if (illustrated) book.theme else null,
+                        lane = if (illustrated) laneWidth else null)
                 }
             }
             if (decorativeCount > 0) {
@@ -174,7 +182,12 @@ internal fun LibraryBindingShelf(
                         val position = books.size + index
                         val variant = first + index
                         val bitmap = art.decorative[variant % art.decorative.size]
-                        val scale = when (variant % 4) {
+                        val scale = if (illustrated) when (variant % 4) {
+                            0 -> .89f
+                            1 -> .98f
+                            2 -> .87f
+                            else -> .94f
+                        } else when (variant % 4) {
                             0 -> .97f
                             1 -> 1f
                             2 -> .94f
@@ -187,7 +200,7 @@ internal fun LibraryBindingShelf(
                             .pointerInput(variant) { detectTapGestures { preview = variant } },
                             contentAlignment = Alignment.BottomCenter) {
                             ShelfBinding(bitmap, size, finish = decorativeFinish,
-                                blank = if (illustrated) variant % art.decorative.size else null)
+                                lane = if (illustrated) laneWidth else null)
                         }
                     }
                 }
@@ -228,7 +241,7 @@ private fun FutureVolume(blank: Int?, name: String, binding: ImageBitmap, finish
         ) {
             if (blank != null) {
                 Box(Modifier.size(104.dp, 148.dp).testTag("blank-cover-$name")) {
-                    IllustratedBinding(null, blank, 104.dp, 148.dp, cover = true)
+                    BlankJacket(blank, 104.dp)
                 }
             } else if (cover != null) {
                 Image(cover, null, Modifier.height(148.dp).testTag("blank-cover-$name"),
@@ -260,9 +273,9 @@ private fun ShelfBinding(
     lift: Float = 0f,
     finish: ColorFilter? = null,
     cloth: WordTheme? = null,
-    blank: Int? = null
+    lane: Dp? = null
 ) {
-    val width = height * (bitmap.width.toFloat() / bitmap.height)
+    val width = lane ?: (height * (bitmap.width.toFloat() / bitmap.height))
     Box(Modifier.size(width, height).offset(y = 2.dp)) {
         Canvas(Modifier.matchParentSize()) {
             val spread = 4.dp.toPx()
@@ -297,16 +310,23 @@ private fun ShelfBinding(
             scaleX = 1f + .028f * lift
             scaleY = 1f + .028f * lift
         }) {
-            if (cloth != null || blank != null) IllustratedBinding(cloth, blank ?: 0, width, height)
+            if (lane != null) {
+                Image(bitmap, null, Modifier.fillMaxSize().testTag("bound-spine-" +
+                    (cloth?.name?.lowercase() ?: "blank")), contentScale = ContentScale.FillBounds)
+                if (cloth != null) {
+                    Emblem(cloth, Modifier.align(Alignment.TopCenter).padding(top = height * .17f)
+                        .size(minOf(width * .77f, height * .205f)))
+                }
+            }
             else Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit,
                 colorFilter = finish, modifier = Modifier.fillMaxSize())
-            if (title != null) LibraryBindingTitle(title, width)
+            if (title != null) LibraryBindingTitle(title, width, lane != null)
         }
     }
 }
 
 @Composable
-private fun LibraryBindingTitle(title: String, bindingWidth: Dp) {
+private fun LibraryBindingTitle(title: String, bindingWidth: Dp, bound: Boolean) {
     val density = LocalDensity.current
     val fontSize = (bindingWidth * .37f).coerceIn(9.dp, 17.dp)
     val style = with(density) {
@@ -328,12 +348,12 @@ private fun LibraryBindingTitle(title: String, bindingWidth: Dp) {
     ) { children, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val label = children.single().measure(Constraints(maxWidth = (height * .51f).roundToInt()))
+        val label = children.single().measure(Constraints(maxWidth = (height * (if (bound) .46f else .51f)).roundToInt()))
         layout(width, height) {
-            // Center rotated text between the picture and the bottom stamp.
+            // Center rotated text between the emblem and lower band.
             label.placeWithLayer(
                 (width * .49f - label.width / 2f).roundToInt(),
-                (height * .58f - label.height / 2f).roundToInt()
+                (height * (if (bound) .622f else .58f) - label.height / 2f).roundToInt()
             ) { rotationZ = 90f }
         }
     }

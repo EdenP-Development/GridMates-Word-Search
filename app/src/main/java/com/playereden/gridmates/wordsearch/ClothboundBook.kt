@@ -62,7 +62,7 @@ internal fun clothImage(path: String): ImageBitmap? {
 internal fun rememberBookScene(theme: WordTheme) = clothImage(theme.artPath + ".jpg")
 
 @Composable
-private fun Emblem(theme: WordTheme, modifier: Modifier) {
+internal fun Emblem(theme: WordTheme, modifier: Modifier) {
     if (theme == WordTheme.WOODLAND) {
         Image(painterResource(R.drawable.woodland_owl), null, modifier, contentScale = ContentScale.Fit)
     } else {
@@ -127,13 +127,13 @@ private fun Color.shade(k: Float) = Color(
 )
 
 // The blank and printed editions use the same cloth and foil geometry.
-internal val blankCloth = listOf(Color(0xFF947144), Color(0xFF985849), Color(0xFF526971))
+internal val blankCloth = listOf(Color(0xFFB6813E), Color(0xFF994E4D), Color(0xFF416E70))
 
 @Composable
-internal fun IllustratedBinding(theme: WordTheme?, finish: Int, width: Dp, height: Dp, cover: Boolean = false) {
-    val dye = theme?.cloth ?: blankCloth[finish]
-    val unit = if (cover) width * .50f else width
-    val gold = if (theme == null) Color(0xFFDBB884) else BrassInk
+internal fun BlankJacket(finish: Int, width: Dp) {
+    val dye = blankCloth[finish]
+    val unit = width * .50f
+    val gold = Color(0xFFDBB884)
     val curve = RoundedCornerShape(unit * .125f)
     Box(Modifier.fillMaxSize().clip(curve).background(Brush.horizontalGradient(
         0f to dye.shade(.48f), .055f to dye.shade(1.38f), .15f to dye.shade(1.07f),
@@ -143,17 +143,7 @@ internal fun IllustratedBinding(theme: WordTheme?, finish: Int, width: Dp, heigh
             .border(unit * .026f, gold, RoundedCornerShape(unit * .088f))
             .padding(unit * .055f)
             .border(unit * .012f, gold.copy(alpha = .72f), RoundedCornerShape(unit * .055f)))
-        if (theme != null) {
-            rememberBookScene(theme)?.let { scene ->
-                Box(Modifier.align(Alignment.TopCenter).padding(top = unit * .21f)
-                    .size(width * .72f, minOf(height * .25f, width * .91f))) {
-                    BookWindow(theme, scene, Modifier.fillMaxSize(), arched = true)
-                }
-            }
-        }
-        // A small stamped lozenge, subdued on unprinted stock.
-        Box(Modifier.align(if (cover) Alignment.Center else Alignment.BottomCenter)
-            .padding(bottom = if (cover) 0.dp else unit * .26f).size(unit * .115f)
+        Box(Modifier.align(Alignment.Center).size(unit * .115f)
             .rotate(45f).background(gold, RoundedCornerShape(unit * .022f)))
     }
 }

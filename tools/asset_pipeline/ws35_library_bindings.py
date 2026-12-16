@@ -71,6 +71,24 @@ def import_editions(spec: dict) -> None:
         mark.save(output / (theme + ".png"), optimize=True)
 
 
+def import_bound_spines(spec: dict) -> None:
+    data = (MASTER_DIR / spec["source"]).read_bytes()
+    if sha(data) != spec["sha256"]:
+        raise ValueError("Bound spine master mismatch")
+    folder = ASSETS / "ws35/bound-v1"
+    folder.mkdir(parents=True, exist_ok=True)
+    with Image.open(io.BytesIO(data)) as sheet:
+        if sheet.mode != "RGBA" or sheet.size != (1728, 910):
+            raise ValueError("Unexpected spine atlas format")
+        for name, x in spec["cells"].items():
+            cell = sheet.crop((x, 0, x + 275, sheet.height))
+            bounds = cell.getchannel("A").point(lambda a: 255 if a > 125 else 0).getbbox()
+            if not bounds or not (228 <= bounds[2] - bounds[0] <= 234 and bounds[3] - bounds[1] == 888):
+                raise ValueError(f"Invalid binding silhouette: {name}")
+            left, top, right, bottom = bounds
+            cell.crop((left - 1, top - 1, right + 1, bottom + 1)).save(folder / (name + ".png"))
+
+
 def import_bindings(manifest: dict) -> None:
     (ASSETS / SCENE).parent.mkdir(parents=True, exist_ok=True)
     case = manifest["cabinet_v1"]
@@ -78,6 +96,7 @@ def import_bindings(manifest: dict) -> None:
     if sha(panel) != case["sha256"]:
         raise ValueError("Cabinet master hash mismatch")
     (ASSETS / CASE).write_bytes(panel)
+    import_bound_spines(manifest["bound_v1"])
     import_editions(manifest["cloth_v2"])
     scene = manifest["woodland_scene"]
     data = (MASTER_DIR / scene["source"]).read_bytes()
@@ -141,7 +160,10 @@ def verify_apk(manifest: dict, debug: Path, release: Path | None) -> None:
             raise ValueError(f"WS35 blank cover mismatch: {covers ^ actual}")
         cloth = {"assets/ws35/cloth/" + theme + ext
                  for theme in manifest["cloth_v2"]["cells"] for ext in (".jpg", ".png")}
-        for entry in sorted(expected | covers | cloth | {"assets/" + SCENE, "assets/" + CASE}):
+        bound = {"assets/ws35/bound-v1/" + name + ".png" for name in manifest["bound_v1"]["cells"]}
+        if len(bound) != 6 or bound != {n for n in apk.namelist() if n.startswith("assets/ws35/bound-v1/")}:
+            raise ValueError("Incorrect illustrated spine set")
+        for entry in sorted(expected | covers | cloth | bound | {"assets/" + SCENE, "assets/" + CASE}):
             source = ASSETS / entry.removeprefix("assets/")
             if apk.read(entry) != source.read_bytes():
                 raise ValueError(f"WS35 packaged sprite differs: {entry}")
