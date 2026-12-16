@@ -300,14 +300,20 @@ private fun ShelfBinding(
             if (lane != null) {
                 val radius = size.width * .18f
                 // Diffuse shadow behind the book and a smaller footprint on the shelf.
-                for (step in 1..5) {
-                    val blur = step * 1.4.dp.toPx()
-                    drawRoundRect(Color(0x16300F03), Offset(3.dp.toPx() - blur, -blur),
+                for (step in 1..4) {
+                    val blur = step * 1.25.dp.toPx()
+                    drawRoundRect(Color(0x10300F03), Offset(3.dp.toPx() - blur, -blur),
                         Size(size.width + blur * 2, size.height + blur),
                         CornerRadius(radius + blur))
                 }
-                drawOval(Color(0xAA311202), Offset(-2.dp.toPx(), size.height - 5.dp.toPx()),
-                    Size(size.width + 4.dp.toPx(), 7.dp.toPx()))
+                val contact = 3.dp.toPx()
+                drawOval(Brush.verticalGradient(
+                    listOf(Color.Transparent, Color(0xFF421806).copy(alpha = .50f - lift * .2f),
+                        Color.Transparent),
+                    startY = size.height - contact, endY = size.height + contact
+                ), Offset(0f, size.height - contact), Size(size.width, 2 * contact))
+                // The free-standing bindings below use a wider shadow than these packed slots.
+                return@Canvas
             }
             val spread = 4.dp.toPx()
             val contact = 5.dp.toPx()
