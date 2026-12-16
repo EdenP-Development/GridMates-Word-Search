@@ -26,6 +26,8 @@ def main(suite="all"):
     if suite in ("all", "library"):
         verify_cabinet(layouts=False)
         verify_library()
+    if suite in ("home", "all"):
+        verify_home()
 
 
 def verify_startup():
@@ -40,7 +42,40 @@ def verify_library():
     boards = device.adb("exec-out", "run-as", device.QA, "cat", "files/original-books.tsv")
     assert len(boards.splitlines()) == 64, "Expected 63 original pages and one header"
     (device.REPORT / "original-books.tsv").write_bytes(boards)
-    device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
+
+
+def scale_visual_device():
+    # Scale both axes AND density to 60% for visual checks.
+    # Preserve the same dp viewport. Library journeys keep native capture resolution.
+    import re
+    size = device.adb("shell", "wm", "size")
+    density = device.adb("shell", "wm", "density")
+    w, h = map(int, re.findall(rb"(\d+)x(\d+)", size)[-1])
+    dpi = int(re.findall(rb"\d+", density)[-1])
+    print(f"Visual AVD: {w}x{h} at {dpi} dpi, scaling to 60%", flush=True)
+    device.adb("shell", "wm", "size", f"{round(w*.6)}x{round(h*.6)}")
+    device.adb("shell", "wm", "density", str(round(dpi*.6)))
+    device.adb("shell", "wm", "dismiss-keyguard")
+
+
+def verify_home():
+    if sys.argv[1:] == ["home"]:
+        scale_visual_device()
+    trace = device.REPORT / "home-carousel.log"
+    with trace.open("wb") as output:
+        recorder = subprocess.Popen(
+            ["adb", "logcat", "-T", "1", "AndroidRuntime:E", "lmkd:I",
+             "TestRunner:I", "ActivityManager:W", "HomePager:I", "*:S"],
+            stdout=output, stderr=subprocess.STDOUT)
+        try:
+            device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
+        finally:
+            recorder.terminate()
+            try:
+                recorder.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                recorder.kill()
+                recorder.wait()
     for name in ("ws72-original-books.png", "ws72-original-books.txt"):
         data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert data, f"Missing Home evidence {name}"
@@ -49,17 +84,7 @@ def verify_library():
 
 def verify_cabinet(layouts):
     if layouts and sys.argv[1:] == ["layouts"]:
-        # Scale both axes AND density to 60% for this AVD's layout / swipe checks.
-        # Preserve the same dp viewport. Library journeys keep native capture resolution.
-        import re
-        size = device.adb("shell", "wm", "size")
-        density = device.adb("shell", "wm", "density")
-        w, h = map(int, re.findall(rb"(\d+)x(\d+)", size)[-1])
-        dpi = int(re.findall(rb"\d+", density)[-1])
-        print(f"Layout AVD: {w}x{h} at {dpi} dpi, scaling to 60%", flush=True)
-        device.adb("shell", "wm", "size", f"{round(w*.6)}x{round(h*.6)}")
-        device.adb("shell", "wm", "density", str(round(dpi*.6)))
-        device.adb("shell", "wm", "dismiss-keyguard")
+        scale_visual_device()
     captures = {
         "woodlandJournalKeepsChapterAndSessionAcrossBack": ("woodland", "journal", "bookmark"),
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
@@ -108,10 +133,10 @@ def verify_cabinet(layouts):
             screenshot = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
             assert screenshot.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing Library capture {name}"
             (device.REPORT / name).write_bytes(screenshot)
-    print("PASS: offline cabinet layouts and paging" if layouts else "PASS: Home and Library journeys")
+    print("PASS: offline cabinet layouts and paging" if layouts else "PASS: Library journeys")
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["startup"], ["library"], ["layouts"]):
-        raise SystemExit("Expected startup, library or layouts")
+    if sys.argv[1:] not in ([], ["startup"], ["library"], ["home"], ["layouts"]):
+        raise SystemExit("Expected startup, library, home or layouts")
     main(*sys.argv[1:])

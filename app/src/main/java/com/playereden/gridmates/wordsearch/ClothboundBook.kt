@@ -2,6 +2,13 @@ package com.playereden.gridmates.wordsearch
 
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -98,20 +105,21 @@ private fun Imprint(label: String, size: Dp, modifier: Modifier) {
 internal fun ClothJacket(theme: WordTheme, scene: ImageBitmap, modifier: Modifier, onShelf: Boolean) {
     BoxWithConstraints(modifier, contentAlignment = if (onShelf) Alignment.BottomCenter else Alignment.Center) {
         val cloth = theme.cloth
-        val w = minOf(maxWidth, maxHeight * .70f)
-        val h = w / .70f
-        val radius = RoundedCornerShape(w * .055f)
-        Box(Modifier.size(w, h).testTag("${theme.name.lowercase()}-cloth-cover").clip(radius)
-            .background(Brush.horizontalGradient(
-                0f to cloth.shade(.43f), .035f to cloth.shade(1.4f), .07f to cloth.shade(.52f),
-                .11f to cloth, .85f to cloth, 1f to cloth.shade(.64f)))) {
-            Box(Modifier.matchParentSize().padding(start = w * .084f, end = w * .038f,
-                top = w * .04f, bottom = w * .04f).border(w * .012f, BrassInk, radius)
-                .padding(w * .024f).border(w * .005f, BrassInk, RoundedCornerShape(w * .035f)))
-            Column(Modifier.fillMaxSize().padding(start = w * .11f, end = w * .065f),
+        val width = minOf(maxWidth, maxHeight * .73f)
+        Hardcover(cloth, Modifier.size(width, width / .73f)
+            .testTag("${theme.name.lowercase()}-cloth-cover")) {
+            val w = maxWidth
+            val h = maxHeight
+            val radius = RoundedCornerShape(w * .035f)
+            val foil = Brush.linearGradient(listOf(BrassInk, Color(0xFFFFDF8D),
+                Color(0xFFB97325), Color(0xFFFFD078)))
+            Box(Modifier.matchParentSize().padding(start = w * .124f, end = w * .038f,
+                top = w * .04f, bottom = w * .04f).border(w * .012f, foil, radius)
+                .padding(w * .024f).border(w * .006f, foil, RoundedCornerShape(w * .035f)))
+            Column(Modifier.fillMaxSize().padding(start = w * .149f, end = w * .065f),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(h * .075f))
-                Imprint("GridMates", w * .148f, Modifier)
+                Imprint("GridMates", w * .137f, Modifier)
                 Imprint("WORD SEARCH", w * .073f, Modifier)
                 Spacer(Modifier.height(h * .035f))
                 BookWindow(theme, scene, Modifier.fillMaxWidth().weight(1f), arched = true)
@@ -126,6 +134,76 @@ private fun Color.shade(k: Float) = Color(
     (red * k).coerceAtMost(1f), (green * k).coerceAtMost(1f), (blue * k).coerceAtMost(1f)
 )
 
+// Parallel projection keeps the printed face readable even on the small carousel.
+// All layers fit inside the original target, including the rear board and the foot.
+@Composable
+private fun Hardcover(dye: Color, modifier: Modifier, face: @Composable BoxWithConstraintsScope.() -> Unit) {
+    BoxWithConstraints(modifier) {
+        val w = maxWidth
+        val h = maxHeight
+        val curve = RoundedCornerShape(w * .056f, w * .023f, w * .023f, w * .056f)
+        Canvas(Modifier.matchParentSize()) {
+            val x = size.width
+            val y = size.height
+            val ink = dye.shade(.32f)
+            drawOval(Color(0x55341205), Offset(0f, y * .947f), Size(x, y * .053f))
+            drawRoundRect(ink, Offset(x * .071f, y * .045f),
+                Size(x * .929f, y * .949f), CornerRadius(x * .027f))
+            drawRoundRect(dye.shade(.92f), Offset(x * .075f, y * .05f),
+                Size(x * .915f, y * .934f), CornerRadius(x * .022f))
+            // Rounded cloth wraps under the bottom of the page block.
+            drawPath(Path().apply {
+                moveTo(0f, y * .86f)
+                lineTo(x * .25f, y * .86f)
+                lineTo(x * .25f, y * .99f)
+                cubicTo(x * .10f, y, 0f, y * .98f, 0f, y * .91f)
+                close()
+            }, Brush.horizontalGradient(listOf(ink, dye, ink), 0f, x * .18f))
+            val paper = Path().apply {
+                moveTo(x * .87f, y * .012f)
+                lineTo(x * .974f, y * .067f)
+                lineTo(x * .974f, y * .971f)
+                lineTo(x * .142f, y * .971f)
+                lineTo(x * .067f, y * .907f)
+                close()
+            }
+            clipPath(paper) {
+                drawRect(Brush.horizontalGradient(listOf(Color(0xFF95602E), Color(0xFFFFDF9A),
+                    Color(0xFFFFF2CC), Color(0xFFCA9656)), x * .90f, x * .982f))
+                drawPath(Path().apply {
+                    moveTo(0f, y * .89f)
+                    lineTo(x * .86f, y * .89f)
+                    lineTo(x, y * .988f)
+                    lineTo(0f, y)
+                    close()
+                }, Brush.verticalGradient(listOf(Color(0xFF8A5022), Color(0xFFF8D897),
+                    Color(0xFFCA8C45)), y * .93f, y * .98f))
+                for (i in 1..4) {
+                    val px = x * (.909f + i * .013f)
+                    val py = y * (.938f + i * .007f)
+                    drawLine(Color(0x55894D21), Offset(px, 0f), Offset(px, py), x * .003f)
+                    drawLine(Color(0x55894D21), Offset(0f, py), Offset(px, py), x * .003f)
+                }
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth(.918f).fillMaxHeight(.942f)
+            .clip(curve).background(Brush.horizontalGradient(
+                0f to dye.shade(.43f), .035f to dye.shade(1.55f), .078f to dye,
+                .092f to dye.shade(.42f), .105f to dye.shade(1.19f),
+                .18f to dye, .84f to dye.shade(.94f), 1f to dye.shade(.72f)))
+            .drawBehind {
+                val pitch = maxOf(3f, size.width / 79f)
+                for (i in 1..(size.height / pitch).toInt()) {
+                    val d = i * pitch
+                    drawLine(Color(0x0CFFE8BA), Offset(0f, d), Offset(size.width, d), 1f)
+                    if (d < size.width) drawLine(Color(0x10250C02), Offset(d, 0f),
+                        Offset(d, size.height), 1f)
+                }
+            }
+            .border(w * .009f, dye.shade(.42f), curve), content = face)
+    }
+}
+
 // The blank and printed editions use the same cloth and foil geometry.
 internal val blankCloth = listOf(Color(0xFFB6813E), Color(0xFF994E4D), Color(0xFF416E70))
 
@@ -134,12 +212,8 @@ internal fun BlankJacket(finish: Int, width: Dp) {
     val dye = blankCloth[finish]
     val unit = width * .50f
     val gold = Color(0xFFDBB884)
-    val curve = RoundedCornerShape(unit * .125f)
-    Box(Modifier.fillMaxSize().clip(curve).background(Brush.horizontalGradient(
-        0f to dye.shade(.48f), .055f to dye.shade(1.38f), .15f to dye.shade(1.07f),
-        .77f to dye, .96f to dye.shade(.76f), 1f to dye.shade(.40f)
-    )).border(unit * .022f, dye.shade(.54f), curve)) {
-        Box(Modifier.matchParentSize().padding(unit * .075f)
+    Hardcover(dye, Modifier.fillMaxSize()) {
+        Box(Modifier.matchParentSize().padding(start = unit * .15f).padding(unit * .075f)
             .border(unit * .026f, gold, RoundedCornerShape(unit * .088f))
             .padding(unit * .055f)
             .border(unit * .012f, gold.copy(alpha = .72f), RoundedCornerShape(unit * .055f)))

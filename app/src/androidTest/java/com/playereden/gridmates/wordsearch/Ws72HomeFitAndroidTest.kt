@@ -38,22 +38,27 @@ class Ws72HomeFitAndroidTest {
         compose.waitUntil(timeoutMillis = 30_000) {
             compose.onAllNodes(hasTestTag("ws16-selected-book")).fetchSemanticsNodes().isNotEmpty()
         }
+        android.util.Log.i("HomePager", "Book visible")
         val next = compose.onNodeWithTag("ws16-carousel-next")
         val previous = compose.onNodeWithTag("ws16-carousel-prev")
         val title = compose.onNodeWithTag("ws16-selected-book")
         title.assertTextContains("Woodland", substring = true)
+        android.util.Log.i("HomePager", "Woodland loaded")
         next.assertIsDisplayed().performClick()
         compose.waitForIdle()
         title.assertTextContains("Space", substring = true)
         next.performClick()
         compose.waitForIdle()
         title.assertTextContains("Garden", substring = true)
+        android.util.Log.i("HomePager", "Garden reached")
         repeat(2) {
             previous.performClick()
             compose.waitForIdle()
         }
         title.assertTextContains("Woodland", substring = true)
+        android.util.Log.i("HomePager", "Returned to Woodland")
         recordLayout("original-books")
+        android.util.Log.i("HomePager", "Captured Home")
         val viewport = scroll.getUnclippedBoundsInRoot()
         for (tag in listOf("home-open-book", "ws16-full-shelf", "ws16d-home-collection",
             "ws16-resume-solo", "ws16-action-daily", "ws16-action-together", "ws39-quick-play")) {
