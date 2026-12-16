@@ -68,6 +68,10 @@ def scale_visual_device():
 def verify_home():
     if sys.argv[1:] in (["home"], ["software"]):
         scale_visual_device()
+    # Match ws72_home_fit_emulator.sh on disposable emulators. Otherwise
+    # SystemUI covers the carousel with its first-use immersive mode tutorial.
+    if sys.argv[1:] in (["home"], ["software"]):
+        device.adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
     trace = device.REPORT / "home-carousel.log"
     with trace.open("wb") as output:
         recorder = subprocess.Popen(
@@ -77,7 +81,7 @@ def verify_home():
             stdout=output, stderr=subprocess.STDOUT)
         # Capture the display before the Compose test rule can report idle.
         with (device.REPORT / "home-early.png").open("wb") as frame:
-            capture = subprocess.Popen(["adb", "exec-out", "sh", "-c", "'sleep 8; screencap -p'"],
+            capture = subprocess.Popen(["adb", "exec-out", "sh", "-c", "sleep 8; screencap -p"],
                                        stdout=frame)
             try:
                 device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
@@ -89,11 +93,15 @@ def verify_home():
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
-        if (device.REPORT / "home-early.png").stat().st_size == 0:
-            (device.REPORT / "home-early.png").unlink()
+                early = device.REPORT / "home-early.png"
+                frame.flush()
+                if not early.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+                    early.rename(early.with_suffix(".txt"))
     for name in ("ws72-original-books.png", "ws72-original-books.txt"):
         data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert data, f"Missing Home evidence {name}"
+        if name.endswith(".png"):
+            assert data.startswith(b"\x89PNG\r\n\x1a\n"), "Invalid Home screenshot"
         (device.REPORT / name).write_bytes(data)
 
 
