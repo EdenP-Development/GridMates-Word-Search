@@ -1,20 +1,17 @@
 package com.playereden.gridmates.wordsearch
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -135,7 +132,10 @@ class Ws72HomeFitAndroidTest {
             it.write("dailyHeightDp=${daily.getUnclippedBoundsInRoot().height.value}\n")
             it.write("togetherHeightDp=${together.getUnclippedBoundsInRoot().height.value}\n")
         }
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        compose.waitForIdle()
+        val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.waitForIdle(150, 5000)
+        val bitmap = checkNotNull(automation.takeScreenshot())
         try {
             context.openFileOutput("ws72-$name.png", 0).use {
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))

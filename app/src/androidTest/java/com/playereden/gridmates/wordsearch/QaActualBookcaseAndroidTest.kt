@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,7 +23,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -32,7 +30,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
@@ -162,7 +159,7 @@ class QaActualBookcaseAndroidTest {
             .performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithText("Coming Soon").assertIsDisplayed()
         compose.onNodeWithTag("library-view-pages").assertDoesNotExist()
-        captureLibrary("bookcase-blank.png", dialog = true)
+        captureLibrary("bookcase-blank.png")
         compose.onNodeWithTag("blank-cover-auburn").assertIsDisplayed()
         compose.onNodeWithText("Return to Library").performClick()
         // The lower shelf is empty even on a three-slot phone.
@@ -195,13 +192,13 @@ class QaActualBookcaseAndroidTest {
         compose.runOnIdle { visibleCatalog = originals }
         compose.onNodeWithTag("ws16bh-spine-" + realGarden.id).performClick()
         compose.onNodeWithTag("library-pulled-cover-" + realGarden.id).assertIsDisplayed()
-        captureLibrary("bookcase-garden.png", dialog = true)
+        captureLibrary("bookcase-garden.png")
         compose.onNodeWithText("Back to shelf").performClick()
         compose.onNodeWithTag("ws16bh-spine-" + realGarden.id).assertIsDisplayed()
         val realSpace = originals.books.single { it.theme == WordTheme.SPACE }
         compose.onNodeWithTag("ws16bh-spine-" + realSpace.id).performClick()
         compose.onNodeWithTag("library-pulled-cover-" + realSpace.id).assertIsDisplayed()
-        captureLibrary("bookcase-space.png", dialog = true)
+        captureLibrary("bookcase-space.png")
         compose.onNodeWithText("Back to shelf").performClick()
         compose.onNodeWithTag("ws16bh-spine-" + realSpace.id).assertIsDisplayed()
         compose.runOnIdle { assertEquals(garden.id, openedBookId) }
@@ -281,7 +278,7 @@ class QaActualBookcaseAndroidTest {
             val spine = compose.onNodeWithTag("ws16bh-spine-" + book.id)
             spine.assertIsDisplayed().performClick()
             compose.onNodeWithTag("library-pulled-cover-" + book.id).assertIsDisplayed()
-            captureLibrary("bookcase-woodland.png", dialog = true)
+            captureLibrary("bookcase-woodland.png")
             compose.onNodeWithTag("library-view-pages").performClick()
             compose.onNodeWithTag("journal-window").assertIsDisplayed()
             compose.onNodeWithTag("journal-prev").assertIsNotEnabled()
@@ -310,15 +307,13 @@ class QaActualBookcaseAndroidTest {
         }
     }
 
-    private fun captureLibrary(name: String, dialog: Boolean = false) {
+    private fun captureLibrary(name: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.waitForIdle()
-        // Dialogs have a separate Android window. Include the dimmed cabinet behind it.
-        val bitmap = if (dialog) {
-            val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-            automation.waitForIdle(150, 5000)
-            checkNotNull(automation.takeScreenshot())
-        } else compose.onRoot().captureToImage().asAndroidBitmap()
+        // Capture the composited display, including modal windows, without forcing a redraw.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.waitForIdle(150, 5000)
+        val bitmap = checkNotNull(automation.takeScreenshot())
         try {
             context.openFileOutput(name, 0).use {
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))

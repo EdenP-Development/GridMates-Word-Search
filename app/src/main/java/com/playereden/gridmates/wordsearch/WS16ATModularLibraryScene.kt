@@ -288,8 +288,8 @@ internal fun WS16ATModularLibraryScene(
         if (panel != null) {
             Image(panel, null, Modifier.fillMaxSize().testTag("illustrated-cabinet"),
                 contentScale = ContentScale.FillBounds)
-            CabinetInterior(Modifier.fillMaxSize().padding(horizontal = leftWidth,
-                vertical = maxHeight * .055f))
+            CabinetInterior(Modifier.fillMaxSize().padding(start = leftWidth, end = rightWidth,
+                top = maxHeight * .055f, bottom = maxHeight * .029f))
         } else WS16ATCabinetLayers(foreground = false, modifier = Modifier.fillMaxSize(),
             woodFilter = woodFilter)
         HorizontalPager(
