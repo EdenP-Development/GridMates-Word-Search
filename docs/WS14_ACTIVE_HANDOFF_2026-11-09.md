@@ -1,5 +1,7 @@
 # Current Word Search handoff
 
+**December 16 — [WS-R10 Home and Android comparison](devlog/2026-12-16_WS_R10_home.md).** PR #200 tested 17b96ad883da22bf42a1d3d3045c197e03651d06. Matching controls and arrows beneath covers. Android 49744086037 passed 18/18 including ordinary Home on Mesa. Art 49744086025 passed. Next journal interiors and live progress consistency. Keep signed 128 and Woodland-only release.
+
 **December 16 — [WS-R09 Hardcover previews and Home diagnostics](devlog/2026-12-15_WS_R09_hardcovers.md).** Joseph approved the R08 Library. PR #200 tested ef7e4b56. Three hardcover previews and blank captured. Art isolation passed. Android 17/18. Home lost adb before the first visible book marker. Capture first frame before Compose idle next. Keep signed 128 and Woodland-only release.
 
 **December 15 — [WS-R08 Library polish and comparison](devlog/2026-12-15_WS_R08_library_polish.md).** PR #200 tested f89d2135210ef74f99e5004e13d75b85183f7dc9. Corner foliage and contact shadows corrected. Release art passed. Android 17/18 including all Library checks. Isolate Home carousel adb exit 255 next. Keep signed 128 and Woodland-only release.
