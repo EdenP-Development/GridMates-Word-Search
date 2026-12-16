@@ -1,5 +1,7 @@
 # Current Word Search handoff
 
+**December 16 — [WS-R09 Hardcover previews and Home diagnostics](devlog/2026-12-15_WS_R09_hardcovers.md).** Joseph approved the R08 Library. PR #200 tested ef7e4b56. Three hardcover previews and blank captured. Art isolation passed. Android 17/18. Home lost adb before the first visible book marker. Capture first frame before Compose idle next. Keep signed 128 and Woodland-only release.
+
 **December 15 — [WS-R08 Library polish and comparison](devlog/2026-12-15_WS_R08_library_polish.md).** PR #200 tested f89d2135210ef74f99e5004e13d75b85183f7dc9. Corner foliage and contact shadows corrected. Release art passed. Android 17/18 including all Library checks. Isolate Home carousel adb exit 255 next. Keep signed 128 and Woodland-only release.
 
 **December 15 — [WS-R07 recessed shelves and Android captures](devlog/2026-12-15_WS_R07_recessed_shelves.md).** PR #200 tested 267c589f816b7ab825207dd154e8990e9c04f5e2. Wider inset bays, paired slot widths, lighting and contact shadows. Art 49707705872 passed. Android 49707705866 passed 17/18 with 13 screenshots from the software-drawn Library fixture. MainActivity Home lost adb (255). Isolate Home before packaging. Signed 128 stays the fallback, no release changes.
