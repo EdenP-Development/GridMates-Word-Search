@@ -4,6 +4,8 @@ Before investigating a material issue, search the [Eden shared lessons learned l
 
 # Continue GridMates: Word Search
 
+**December 15 — [WS-R08 Library polish and comparison](docs/devlog/2026-12-15_WS_R08_library_polish.md).** PR #200 tested f89d2135210ef74f99e5004e13d75b85183f7dc9. Corner foliage and contact shadows corrected. Release art passed. Android 17/18 including all Library checks. Isolate Home carousel adb exit 255 next. Keep signed 128 and Woodland-only release.
+
 **December 15 — [WS-R07 recessed shelves and Android captures](docs/devlog/2026-12-15_WS_R07_recessed_shelves.md).** PR #200 tested 267c589f816b7ab825207dd154e8990e9c04f5e2. Wider inset bays, paired slot widths, lighting and contact shadows. Art 49707705872 passed. Android 49707705866 passed 17/18 with 13 screenshots from the software-drawn Library fixture. MainActivity Home lost adb (255). Isolate Home before packaging. Signed 128 stays the fallback, no release changes.
 
 **December 15 — [WS-R06 illustrated bound books](docs/devlog/2026-12-15_WS_R06_bound_books.md).** PR #200. Six new QA spine sprites. Native screenshots recovered. 4b7a8f03 passed 18/18. Latest code 3c2fb5324c1643a0272758b878d1eaeea6866e24 fixes the short title, verified in Android. Art 49696574728 passed. Android 49696574761 completed 14 tests but lost adb during the sparse journey. Capture live diagnostics on the next QA run. Signed 128 stays the fallback. No owner APK or catalog promotion.
