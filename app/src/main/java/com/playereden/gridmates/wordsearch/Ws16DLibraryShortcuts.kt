@@ -98,10 +98,9 @@ private fun LibraryShortcut(
     modifier: Modifier,
     tag: String
 ) {
-    // Keep the painted icons. Secondary destinations share the page
-    // instead of each introducing another gilt frame.
     TextButton(
-        modifier = modifier.heightIn(min = 48.dp)
+        shape = homeTabShape,
+        modifier = modifier.homeTab().heightIn(min = 48.dp)
             .qaTrackBounds(label)
             .testTag(tag)
             .semantics { contentDescription = accessibleLabel },

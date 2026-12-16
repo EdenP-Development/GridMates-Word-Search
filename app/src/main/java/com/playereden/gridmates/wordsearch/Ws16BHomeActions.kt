@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 private val HomeModeCardMinHeight = 54.dp
+
+// Match the four shortcuts while keeping the stronger green for primary actions.
+internal val homeTabShape = RoundedCornerShape(12.dp)
+internal fun Modifier.homeTab() = background(
+    Brush.verticalGradient(listOf(Color(0xFFFFFAE9), Color(0xFFF6E6C6))), homeTabShape
+).border(1.dp, Color(0xFFA67738), homeTabShape)
 
 /** Asset-first Home actions, retaining the accessible native button hit boxes. */
 @Composable
@@ -125,7 +134,8 @@ private fun HomeModeLink(modifier: Modifier, art: Ws16BArt, title: String, statu
                          description: String, onClick: () -> Unit) {
     androidx.compose.material3.TextButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = HomeModeCardMinHeight)
+        shape = homeTabShape,
+        modifier = modifier.homeTab().heightIn(min = HomeModeCardMinHeight)
             .semantics { contentDescription = description },
         contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp)
     ) {

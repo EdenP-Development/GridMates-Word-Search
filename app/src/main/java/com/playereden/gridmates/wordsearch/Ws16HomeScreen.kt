@@ -120,7 +120,7 @@ internal fun Ws16HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(if (compactHome) 5.dp else 6.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Your puzzle books", color = Forest, fontWeight = FontWeight.Bold,
+                            Text("Your puzzle books", fontFamily = GridMatesStoryTypeface, color = Forest, fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium)
                             if (books.size > 1) Text("${pager.settledPage + 1} of ${books.size}",
                                 color = Muted, style = MaterialTheme.typography.labelSmall)
@@ -210,7 +210,7 @@ internal fun Ws16HomeScreen(
                                 color = Muted, style = MaterialTheme.typography.labelSmall,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        GridMatesIllustratedLink(
+                        GridMatesIllustratedPill(
                             label = if (soloComplete) "New" else "Play",
                             onClick = soloAction,
                             modifier = Modifier.testTag("ws16-resume-solo").semantics {

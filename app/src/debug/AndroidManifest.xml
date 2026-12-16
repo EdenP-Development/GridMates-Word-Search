@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Only the empty activity provided by ui-test-manifest hosts the
-             isolated Compose fixtures. MainActivity uses its normal renderer. -->
+        <activity android:name=".MainActivity"
+            android:hardwareAccelerated="${homeAcceleration}" />
+        <!-- Isolated Library fixtures use software drawing. -->
         <activity
             android:name="androidx.activity.ComponentActivity"
             android:hardwareAccelerated="false" />

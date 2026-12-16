@@ -627,6 +627,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py library
       - name: Exercise Home on a fresh offline emulator
+        id: home-journey
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -637,7 +638,7 @@ jobs:
           avd-name: word-search-home
           ram-size: 3072M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py home
       - name: Exercise cabinet layouts on a separate offline emulator
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
@@ -652,6 +653,28 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py layouts
+      - name: Build isolated Home diagnostic APK if the regular journey failed
+        id: home-software-apk
+        if: ${{ !cancelled() && steps.home-journey.outcome == 'failure' }}
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          cp "$apk" "$RUNNER_TEMP/ordinary.apk"
+          trap 'cp "$RUNNER_TEMP/ordinary.apk" "$apk"' EXIT
+          gradle --no-daemon :app:assembleDebug -PwsSoftwareHome=true
+          cp "$apk" home-software.apk
+      - name: Diagnose Home with software drawing
+        if: ${{ !cancelled() && steps.home-software-apk.outcome == 'success' }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_4
+          avd-name: word-search-home-software
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: python3 scripts/ws_startup_branding_emulator.py software
       - name: Archive startup and Woodland device test results
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
         uses: actions/upload-artifact@v4

@@ -10,14 +10,16 @@ import ws_beta_import_emulator as device
 
 def main(suite="all"):
     device.REPORT = Path("startup-report")
-    device.REPORT.mkdir(exist_ok=True)
-    if suite in ("library", "home", "layouts"):
+    if suite == "software":
+        device.REPORT /= "software"
+    device.REPORT.mkdir(exist_ok=True, parents=True)
+    if suite in ("library", "home", "software", "layouts"):
         # Allow cold boot services to settle before installing the two APKs.
         time.sleep(15)
     if suite in ("library", "layouts"):
         # Use Android HWUI OpenGL for this test process on the software GPU.
         device.adb("shell", "setprop", "debug.hwui.renderer", "skiagl")
-    device.adb("install", "app/build/outputs/apk/debug/app-debug.apk")
+    device.adb("install", "home-software.apk" if suite == "software" else "app/build/outputs/apk/debug/app-debug.apk")
     device.adb("install", "-t", device.TEST_APK)
     device.adb("shell", "svc", "wifi", "disable")
     device.adb("shell", "svc", "data", "disable")
@@ -30,7 +32,7 @@ def main(suite="all"):
     if suite in ("all", "library"):
         verify_cabinet(layouts=False)
         verify_library()
-    if suite in ("home", "all"):
+    if suite in ("home", "software", "all"):
         verify_home()
 
 
@@ -64,23 +66,31 @@ def scale_visual_device():
 
 
 def verify_home():
-    if sys.argv[1:] == ["home"]:
+    if sys.argv[1:] in (["home"], ["software"]):
         scale_visual_device()
     trace = device.REPORT / "home-carousel.log"
     with trace.open("wb") as output:
         recorder = subprocess.Popen(
             ["adb", "logcat", "-T", "1", "AndroidRuntime:E", "lmkd:I",
-             "TestRunner:I", "ActivityManager:W", "HomePager:I", "*:S"],
+             "TestRunner:I", "ActivityManager:W", "HomePager:I", "ActivityTaskManager:I",
+             "OpenGLRenderer:W", "HWUI:W", "libc:F", "*:S"],
             stdout=output, stderr=subprocess.STDOUT)
-        try:
-            device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
-        finally:
-            recorder.terminate()
+        # Capture the display before the Compose test rule can report idle.
+        with (device.REPORT / "home-early.png").open("wb") as frame:
+            capture = subprocess.Popen(["adb", "exec-out", "sh", "-c", "'sleep 8; screencap -p'"],
+                                       stdout=frame)
             try:
-                recorder.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                recorder.kill()
-                recorder.wait()
+                device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
+            finally:
+                for process in (capture, recorder):
+                    process.terminate()
+                    try:
+                        process.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        process.wait()
+        if (device.REPORT / "home-early.png").stat().st_size == 0:
+            (device.REPORT / "home-early.png").unlink()
     for name in ("ws72-original-books.png", "ws72-original-books.txt"):
         data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert data, f"Missing Home evidence {name}"
@@ -142,6 +152,6 @@ def verify_cabinet(layouts):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["startup"], ["library"], ["home"], ["layouts"]):
-        raise SystemExit("Expected startup, library, home or layouts")
+    if sys.argv[1:] not in ([], ["startup"], ["library"], ["home"], ["software"], ["layouts"]):
+        raise SystemExit("Expected startup, library, home, software or layouts")
     main(*sys.argv[1:])

@@ -47,10 +47,8 @@ import kotlin.math.absoluteValue
  * extending toward the physical viewport edge. No frozen miniature copies,
  * duplicate book visuals or decorative masks. Buttons move the same pager.
  *
- * The outer Home column has an 18dp horizontal gutter. Only the pager bleeds
- * into that gutter; the walnut shelf and all Home text retain their layout.
- * Actual books are bounded naturally by the pager's viewport at the screen
- * edge rather than being clipped by the old narrow center page.
+ * The cloth edition stays inside the daisy frame. Legacy covers use the
+ * additional 18dp gutter so the outer edge of the screen clips the next book.
  *
  * Book size, book IDs, selected progress, tap-to-open, and saved focus are
  * unchanged. Fullscreen and Standard share the same carousel logic.
@@ -75,7 +73,7 @@ internal fun Ws16BookCoverPager(
         val cabinet = if (illustrated) clothImage("ws35/cloth/daisy-case-v1.png") else null
         val edgeBleed = if (cabinet == null) 18.dp else 0.dp
         val viewportWidth = contentWidth + edgeBleed * 2
-        val coverWidth = (contentWidth * (if (cabinet == null) .59f else .48f)).coerceIn(136.dp, 186.dp)
+        val coverWidth = (contentWidth * (if (cabinet == null) .59f else .43f)).coerceIn(136.dp, 186.dp)
             .coerceAtMost((contentWidth - 80.dp).coerceAtLeast(120.dp))
         val sidePadding = ((viewportWidth - coverWidth) / 2).coerceAtLeast(0.dp)
         // Compact Home uses the space above the covers for the remaining actions.
@@ -185,6 +183,7 @@ internal fun Ws16BookCoverPager(
                         enabled = next in books.indices && !pagerState.isScrollInProgress,
                         modifier = Modifier
                             .align(if (previous) Alignment.CenterStart else Alignment.CenterEnd)
+                            .padding(horizontal = if (cabinet != null) 4.dp else 0.dp)
                             .offset(y = (-24).dp)
                             .size(48.dp)
                             .then(if (cabinet == null) Modifier else Modifier.border(

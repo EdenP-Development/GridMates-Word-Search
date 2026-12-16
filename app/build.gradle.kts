@@ -40,6 +40,9 @@ android {
             signingConfig = signingConfigs.getByName("wordSearchQa")
             // A QA build installs alongside the eventual production Word Search.
             applicationIdSuffix = ".qa"
+            // Opt-in diagnostic APK only. The archived debug APK keeps normal rendering.
+            manifestPlaceholders["homeAcceleration"] = !providers.gradleProperty("wsSoftwareHome")
+                .map(String::toBooleanStrict).orElse(false).get()
             versionNameSuffix = "-qa"
         }
         getByName("release") {

@@ -35,6 +35,8 @@ class Ws72HomeFitAndroidTest {
     private val together get() = compose.onNodeWithTag("ws16-action-together")
 
     @Test fun originalBooksShareOneHomePager() {
+        android.util.Log.i("HomePager", "Activity launched, accelerated=" +
+            compose.activity.window.decorView.isHardwareAccelerated)
         compose.waitUntil(timeoutMillis = 30_000) {
             compose.onAllNodes(hasTestTag("ws16-selected-book")).fetchSemanticsNodes().isNotEmpty()
         }
