@@ -59,6 +59,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -320,16 +322,16 @@ private fun ShelfBinding(
             }
             else Image(bitmap, contentDescription = null, contentScale = ContentScale.Fit,
                 colorFilter = finish, modifier = Modifier.fillMaxSize())
-            if (title != null) LibraryBindingTitle(title, width, lane != null)
+            if (title != null) LibraryBindingTitle(title, width, height, lane != null)
         }
     }
 }
 
 @Composable
-private fun LibraryBindingTitle(title: String, bindingWidth: Dp, bound: Boolean) {
+private fun LibraryBindingTitle(title: String, bindingWidth: Dp, bindingHeight: Dp, bound: Boolean) {
     val density = LocalDensity.current
     val fontSize = (bindingWidth * .37f).coerceIn(9.dp, 17.dp)
-    val style = with(density) {
+    val originalStyle = with(density) {
         TextStyle(
             color = Color(0xFFF9E1AF),
             fontSize = fontSize.toSp(),
@@ -339,6 +341,18 @@ private fun LibraryBindingTitle(title: String, bindingWidth: Dp, bound: Boolean)
             shadow = Shadow(Color(0xB9231608), Offset(0f, 1.dp.toPx()), 1.dp.toPx())
         )
     }
+    // Short screens constrain the length of the rotated imprint, independently of lane width.
+    val fraction = if (bound) .46f else .51f
+    val style = if (bound) {
+        val measured = rememberTextMeasurer().measure(
+            AnnotatedString(title), style = originalStyle, softWrap = false, maxLines = 1
+        ).size.width.coerceAtLeast(1)
+        with(density) {
+            val scale = ((bindingHeight.toPx() * fraction - 2f) / measured).coerceIn(0f, 1f)
+            val fitted = (fontSize * scale).coerceAtLeast(9.dp)
+            originalStyle.copy(fontSize = fitted.toSp(), lineHeight = (fitted * 1.2f).toSp())
+        }
+    } else originalStyle
     Layout(
         content = {
             Text(title, modifier = Modifier.clearAndSetSemantics { },
@@ -348,7 +362,7 @@ private fun LibraryBindingTitle(title: String, bindingWidth: Dp, bound: Boolean)
     ) { children, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
-        val label = children.single().measure(Constraints(maxWidth = (height * (if (bound) .46f else .51f)).roundToInt()))
+        val label = children.single().measure(Constraints(maxWidth = (height * fraction).roundToInt()))
         layout(width, height) {
             // Center rotated text between the emblem and lower band.
             label.placeWithLayer(
