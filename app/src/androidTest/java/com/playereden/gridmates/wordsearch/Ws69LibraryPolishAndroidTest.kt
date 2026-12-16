@@ -71,7 +71,7 @@ class Ws69LibraryPolishAndroidTest {
         val panel = compose.onNodeWithTag("illustrated-cabinet", useUnmergedTree = true)
             .assertIsDisplayed().getUnclippedBoundsInRoot()
         // The plinth starts at row 1720 of the 1774px illustrated master.
-        val plinth = panel.top + panel.height * (1720f / 1774f)
+        val plinth = panel.top + (panel.bottom - panel.top) * (1720f / 1774f)
         val shelves = compose.onAllNodesWithTag("ws16bi-mounted-shelf", useUnmergedTree = true)
             .assertCountEquals(2)
         for (index in 0..1) {
