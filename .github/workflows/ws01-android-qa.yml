@@ -611,17 +611,19 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py startup
+      # The Google image put a Pixel Launcher ANR dialog over passing screenshots.
+      # Use plain AOSP for the visual checks and retain Google APIs for startup.
       - name: Exercise Library on a fresh offline emulator
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_4
           avd-name: word-search-library
           ram-size: 3072M
-          disable-animations: false
+          disable-animations: true
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py library
       - name: Exercise Home on a fresh offline emulator
@@ -629,12 +631,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_4
           avd-name: word-search-home
           ram-size: 3072M
-          disable-animations: false
+          disable-animations: true
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py home
       - name: Exercise cabinet layouts on a separate offline emulator
@@ -642,12 +644,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_4
           avd-name: word-search-layouts
           ram-size: 3072M
-          disable-animations: false
+          disable-animations: true
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py layouts
       - name: Archive startup and Woodland device test results

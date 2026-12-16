@@ -3,6 +3,7 @@
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import ws_beta_import_emulator as device
 
@@ -10,6 +11,9 @@ import ws_beta_import_emulator as device
 def main(suite="all"):
     device.REPORT = Path("startup-report")
     device.REPORT.mkdir(exist_ok=True)
+    if suite in ("library", "home", "layouts"):
+        # Allow cold boot services to settle before installing the two APKs.
+        time.sleep(15)
     if suite in ("library", "layouts"):
         # Use Android HWUI OpenGL for this test process on the software GPU.
         device.adb("shell", "setprop", "debug.hwui.renderer", "skiagl")
@@ -56,6 +60,7 @@ def scale_visual_device():
     device.adb("shell", "wm", "size", f"{round(w*.6)}x{round(h*.6)}")
     device.adb("shell", "wm", "density", str(round(dpi*.6)))
     device.adb("shell", "wm", "dismiss-keyguard")
+    time.sleep(5)  # Let the display configuration change finish before launching.
 
 
 def verify_home():
