@@ -10,6 +10,9 @@ import ws_beta_import_emulator as device
 def main(suite="all"):
     device.REPORT = Path("startup-report")
     device.REPORT.mkdir(exist_ok=True)
+    if suite in ("library", "layouts"):
+        # Use Android HWUI OpenGL for this test process on the software GPU.
+        device.adb("shell", "setprop", "debug.hwui.renderer", "skiagl")
     device.adb("install", "app/build/outputs/apk/debug/app-debug.apk")
     device.adb("install", "-t", device.TEST_APK)
     device.adb("shell", "svc", "wifi", "disable")
@@ -21,8 +24,8 @@ def main(suite="all"):
     if suite in ("all", "layouts"):
         verify_cabinet(layouts=True)
     if suite in ("all", "library"):
-        verify_library()
         verify_cabinet(layouts=False)
+        verify_library()
 
 
 def verify_startup():

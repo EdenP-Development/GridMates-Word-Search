@@ -622,7 +622,7 @@ jobs:
           avd-name: word-search-library
           ram-size: 3072M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py library
       - name: Exercise cabinet layouts on a separate offline emulator
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
@@ -635,7 +635,7 @@ jobs:
           avd-name: word-search-layouts
           ram-size: 3072M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py layouts
       - name: Archive startup and Woodland device test results
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}
