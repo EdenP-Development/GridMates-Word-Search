@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -110,15 +111,29 @@ internal fun LibraryBindingShelf(
     height: Dp,
     onBookSelected: (String) -> Unit
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(height)
+        .padding(horizontal = if (art.illustrated) 4.dp else 0.dp)) {
         // Round down once so the last lane never absorbs a rounding error.
         val density = LocalDensity.current
         val bindingHeight = (maxHeight - 6.dp).coerceAtLeast(12.dp)
-        val laneWidth = with(density) {
-            minOf((constraints.maxWidth / slotCount).toDp(), bookSlot * 1.25f,
+        val baseLane = with(density) {
+            if (art.illustrated) (constraints.maxWidth / slotCount).toDp()
+            else minOf((constraints.maxWidth / slotCount).toDp(), bookSlot * 1.25f,
                 (bindingHeight * .255f).coerceAtLeast(48.dp))
         }
         val illustrated = art.illustrated
+        // Each pair trades the same whole pixels. Width depends only on the slot,
+        // so replacing a blank cannot move a neighbour or reduce the 48dp tap area.
+        val variation = with(density) {
+            if (illustrated) minOf(2.dp.roundToPx(),
+                (baseLane.roundToPx() - 48.dp.roundToPx()).coerceAtLeast(0)).toDp()
+            else 0.dp
+        }
+        fun lane(position: Int): Dp = when {
+            position == slotCount - 1 && slotCount % 2 == 1 -> baseLane
+            (position + shelfIndex) % 2 == 0 -> baseLane + variation
+            else -> baseLane - variation
+        }
         val decorativeCount = (slotCount - books.size).coerceAtLeast(0)
         val decorativeFinish = remember {
             ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
@@ -134,7 +149,8 @@ internal fun LibraryBindingShelf(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.Bottom
         ) {
-            books.forEach { book ->
+            books.forEachIndexed { position, book ->
+                val laneWidth = lane(position)
                 val bitmap = art.playable.getValue(book.theme)
                 val title = book.title.removeSuffix(" · TEST BOOK")
                 val heightScale = if (illustrated) when (book.theme) {
@@ -146,7 +162,7 @@ internal fun LibraryBindingShelf(
                     WordTheme.SPACE -> 1f
                     WordTheme.GARDEN -> .99f
                 }
-                val size = fittedBindingHeight(bitmap, laneWidth, bindingHeight) * heightScale
+                val size = fittedBindingHeight(bitmap, baseLane, bindingHeight) * heightScale
                 val interaction = remember(book.id) { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val lift by animateFloatAsState(
@@ -182,6 +198,7 @@ internal fun LibraryBindingShelf(
                 ) {
                     repeat(decorativeCount) { index ->
                         val position = books.size + index
+                        val laneWidth = lane(position)
                         val variant = first + index
                         val bitmap = art.decorative[variant % art.decorative.size]
                         val scale = if (illustrated) when (variant % 4) {
@@ -195,7 +212,7 @@ internal fun LibraryBindingShelf(
                             2 -> .94f
                             else -> .99f
                         }
-                        val size = fittedBindingHeight(bitmap, laneWidth, bindingHeight) * scale
+                        val size = fittedBindingHeight(bitmap, baseLane, bindingHeight) * scale
                         // Touch selects the actual finish. Keyboard and TalkBack use the
                         // group's first book without repeating identical actions.
                         Box(Modifier.width(laneWidth).testTag("ws35-binding-blank-$shelfIndex-$position")
@@ -280,6 +297,18 @@ private fun ShelfBinding(
     val width = lane ?: (height * (bitmap.width.toFloat() / bitmap.height))
     Box(Modifier.size(width, height).offset(y = 2.dp)) {
         Canvas(Modifier.matchParentSize()) {
+            if (lane != null) {
+                val radius = size.width * .18f
+                // Diffuse shadow behind the book and a smaller footprint on the shelf.
+                for (step in 1..5) {
+                    val blur = step * 1.4.dp.toPx()
+                    drawRoundRect(Color(0x16300F03), Offset(3.dp.toPx() - blur, -blur),
+                        Size(size.width + blur * 2, size.height + blur),
+                        CornerRadius(radius + blur))
+                }
+                drawOval(Color(0xAA311202), Offset(-2.dp.toPx(), size.height - 5.dp.toPx()),
+                    Size(size.width + 4.dp.toPx(), 7.dp.toPx()))
+            }
             val spread = 4.dp.toPx()
             val contact = 5.dp.toPx()
             val shadowColor = Color(0xFF160C07)
@@ -311,6 +340,18 @@ private fun ShelfBinding(
             translationY = -3.dp.toPx() * lift
             scaleX = 1f + .028f * lift
             scaleY = 1f + .028f * lift
+        }.drawWithContent {
+            drawContent()
+            if (lane != null) {
+                // One lighting pass over type, emblem and cloth. Keep the page edges clear.
+                val cap = size.height * .06f
+                drawRoundRect(Brush.horizontalGradient(
+                    0f to Color(0x801E0901), .10f to Color.Transparent,
+                    .25f to Color(0x18FFF1BD), .55f to Color.Transparent,
+                    .84f to Color(0x17220902), 1f to Color(0x9A230B02)
+                ), Offset(0f, cap), Size(size.width, size.height - cap),
+                    CornerRadius(size.width * .12f))
+            }
         }) {
             if (lane != null) {
                 Image(bitmap, null, Modifier.fillMaxSize().testTag("bound-spine-" +

@@ -79,7 +79,22 @@ def verify_cabinet(layouts):
             # End any previous test process without clearing the QA profile.
             device.adb("shell", "am", "force-stop", device.QA)
             print(f"Starting {selector}", flush=True)
-            device.instrument(selector, len(group))
+            # Retain the last test events even when the emulator vanishes before a dump.
+            trace = device.REPORT / f"cabinet-{group[0]}.log"
+            with trace.open("wb") as output:
+                recorder = subprocess.Popen(
+                    ["adb", "logcat", "-T", "1", "AndroidRuntime:E", "lmkd:I",
+                     "TestRunner:I", "ActivityManager:W", "*:S"],
+                    stdout=output, stderr=subprocess.STDOUT)
+                try:
+                    device.instrument(selector, len(group))
+                finally:
+                    recorder.terminate()
+                    try:
+                        recorder.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        recorder.kill()
+                        recorder.wait()
         except subprocess.CalledProcessError:
             try:
                 logs = device.adb("logcat", "-d", "-t", "300", "ActivityManager:I",

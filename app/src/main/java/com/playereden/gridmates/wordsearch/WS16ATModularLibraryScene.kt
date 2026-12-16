@@ -102,8 +102,8 @@ private fun WS16ATCabinetLayers(
             .coerceAtMost(maxHeight * 0.25f)
         val baseHeight = (maxWidth * (108f / 602f))
             .coerceAtMost(maxHeight * 0.15f)
-        val leftWidth = maxWidth * (126f / 602f)
-        val rightWidth = maxWidth * (120f / 602f)
+        val leftWidth = if (panel != null) maxWidth * .10f else maxWidth * (126f / 602f)
+        val rightWidth = if (panel != null) maxWidth * .10f else maxWidth * (120f / 602f)
         val backWidth = (maxWidth - leftWidth - rightWidth).coerceAtLeast(1.dp)
         val middleHeight = (maxHeight - crownHeight - baseHeight).coerceAtLeast(1.dp)
 
@@ -177,8 +177,8 @@ internal fun WS16ATModularLibraryScene(
     } else null
     BoxWithConstraints(modifier.fillMaxSize().testTag("ws16at-modular-library")) {
         val hitSlot = if (density.fontScale >= 1.65f) 54.dp else 48.dp
-        val leftWidth = maxWidth * (126f / 602f)
-        val rightWidth = maxWidth * (120f / 602f)
+        val leftWidth = if (panel != null) maxWidth * .10f else maxWidth * (126f / 602f)
+        val rightWidth = if (panel != null) maxWidth * .10f else maxWidth * (120f / 602f)
         val cabinetPortrait = hasWs16baCabinetArt(LocalContext.current) &&
             maxHeight >= maxWidth * 1.7f
         // WS16BH: narrow *real* bindings pack together on tall portrait
@@ -188,9 +188,14 @@ internal fun WS16ATModularLibraryScene(
         val usePackedRows = packedCatalog || densePortrait
         // Real and decorative bindings share nonoverlapping 48dp+ hit cells.
         val packedSlot = if (density.fontScale >= 1.65f) 52.dp else 48.dp
-        val catalogSlot = if (bindingArt != null) 56.dp else packedSlot
+        val catalogSlot = when {
+            panel != null -> if (density.fontScale >= 1.65f) 56.dp else 53.dp
+            bindingArt != null -> 56.dp
+            else -> packedSlot
+        }
         val activeSlot = if (usePackedRows) catalogSlot else hitSlot
-        val slots = ((maxWidth - leftWidth - rightWidth).value / activeSlot.value)
+        val shoulder = if (panel != null) 4.dp else 0.dp
+        val slots = ((maxWidth - leftWidth - rightWidth - shoulder * 2).value / activeSlot.value)
             .toInt().coerceIn(1, 12)
         val tierCount = when {
             maxHeight < 480.dp -> 1
@@ -283,6 +288,8 @@ internal fun WS16ATModularLibraryScene(
         if (panel != null) {
             Image(panel, null, Modifier.fillMaxSize().testTag("illustrated-cabinet"),
                 contentScale = ContentScale.FillBounds)
+            CabinetInterior(Modifier.fillMaxSize().padding(horizontal = leftWidth,
+                vertical = maxHeight * .055f))
         } else WS16ATCabinetLayers(foreground = false, modifier = Modifier.fillMaxSize(),
             woodFilter = woodFilter)
         HorizontalPager(
@@ -307,6 +314,10 @@ internal fun WS16ATModularLibraryScene(
                     val tierHeight = tierHeights[tier]
                     Box(Modifier.fillMaxWidth().height(tierHeight)
                         .testTag("ws16at-movable-shelf-$shelfIndex")) {
+                        if (panel != null) {
+                            RecessedShelf(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .height(52.dp).testTag("ws16bi-mounted-shelf"))
+                        }
                         if (bindingArt != null) {
                             LibraryBindingShelf(
                                 books = shelfBooks,
@@ -349,12 +360,10 @@ internal fun WS16ATModularLibraryScene(
                                 onBookSelected = onBookSelected
                             )
                         }
-                        Box(Modifier.align(Alignment.BottomCenter)
+                        if (panel == null) Box(Modifier.align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .testTag("ws16at-home-shelf-$shelfIndex")) {
-                            if (panel != null) {
-                                IllustratedLedge(Modifier.testTag("ws16bi-mounted-shelf"))
-                            } else if (cabinetPortrait || packedCatalog) {
+                            if (cabinetPortrait || packedCatalog) {
                                 Ws16BIMountedCabinetShelf(colorFilter = woodFilter)
                             } else {
                                 Ws16EStorybookShelf()
