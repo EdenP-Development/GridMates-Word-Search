@@ -18,6 +18,7 @@ def main(suite="all"):
     device.adb("shell", "wm", "dismiss-keyguard")
     if suite in ("all", "startup"):
         verify_startup()
+    if suite in ("all", "layouts"):
         verify_cabinet(layouts=True)
     if suite in ("all", "library"):
         verify_library()
@@ -44,7 +45,7 @@ def verify_library():
 
 
 def verify_cabinet(layouts):
-    if layouts and sys.argv[1:] == ["startup"]:
+    if layouts and sys.argv[1:] == ["layouts"]:
         # Scale both axes AND density to 60% for this AVD's layout / swipe checks.
         # Preserve the same dp viewport. Library journeys keep native capture resolution.
         import re
@@ -65,11 +66,9 @@ def verify_cabinet(layouts):
         "newBooksReplacePlaceholdersInShelfOrder": (),
         "packedCaseSwipesToMorePlayableBooks": ("full", "overflow"),
     }
-    # Keep the two journeys isolated. Run the four short layout tests in
-    # pairs to reduce process churn without losing any method or assertion.
+    # Pull each capture before the next case, including the overflow case.
     cases = list(captures)
-    # Split GPU-heavy cases across both AVDs. Keep all eight UI checks and their captures.
-    groups = (cases[4:], cases[2:4]) if layouts else (cases[:1], cases[1:2])
+    groups = [[case] for case in (cases[2:] if layouts else cases[1::-1])]
     for group in groups:
         selector = ",com.playereden.gridmates.wordsearch.".join(
             f"QaActualBookcaseAndroidTest#{case}" for case in group)
@@ -95,6 +94,6 @@ def verify_cabinet(layouts):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["startup"], ["library"]):
-        raise SystemExit("Expected startup or library")
+    if sys.argv[1:] not in ([], ["startup"], ["library"], ["layouts"]):
+        raise SystemExit("Expected startup, library or layouts")
     main(*sys.argv[1:])
