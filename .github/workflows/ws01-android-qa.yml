@@ -638,7 +638,7 @@ jobs:
           avd-name: word-search-home
           ram-size: 3072M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu lavapipe -no-snapshot -noaudio -no-boot-anim
           script: python3 scripts/ws_startup_branding_emulator.py home
       - name: Exercise cabinet layouts on a separate offline emulator
         if: ${{ !cancelled() && steps.startup-test-prep.outcome == 'success' }}

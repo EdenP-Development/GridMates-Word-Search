@@ -90,7 +90,6 @@ internal fun Ws16BookCoverPager(
                     .border(1.dp, Color(0xFF693012), frame)) {
                     Image(cabinet, null, Modifier.matchParentSize(), alignment = Alignment.TopCenter,
                         contentScale = ContentScale.Crop)
-
                 }
                 RecessedShelf(Modifier.fillMaxWidth().offset(y = shelfTop - 10.dp).height(52.dp)
                     .qaTrackBounds("Wooden shelf").testTag("ws16e-storybook-shelf"))
@@ -182,9 +181,16 @@ internal fun Ws16BookCoverPager(
                         },
                         enabled = next in books.indices && !pagerState.isScrollInProgress,
                         modifier = Modifier
-                            .align(if (previous) Alignment.CenterStart else Alignment.CenterEnd)
-                            .padding(horizontal = if (cabinet != null) 4.dp else 0.dp)
-                            .offset(y = (-24).dp)
+                            // The bottom rail is 48 dp tall. Keep the tap targets
+                            // outside the book art, even with both neighbours visible.
+                            .align(when {
+                                cabinet != null && previous -> Alignment.BottomStart
+                                cabinet != null -> Alignment.BottomEnd
+                                previous -> Alignment.CenterStart
+                                else -> Alignment.CenterEnd
+                            })
+                            .padding(horizontal = if (cabinet != null) 8.dp else 0.dp)
+                            .offset(y = if (cabinet != null) 0.dp else (-24).dp)
                             .size(48.dp)
                             .then(if (cabinet == null) Modifier else Modifier.border(
                                 1.dp, Color(0xFFEABD6B), RoundedCornerShape(50)))

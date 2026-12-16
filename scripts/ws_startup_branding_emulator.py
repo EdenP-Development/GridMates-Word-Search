@@ -81,7 +81,7 @@ def verify_home():
             stdout=output, stderr=subprocess.STDOUT)
         # Capture the display before the Compose test rule can report idle.
         with (device.REPORT / "home-early.png").open("wb") as frame:
-            capture = subprocess.Popen(["adb", "exec-out", "sh", "-c", "sleep 8; screencap -p"],
+            capture = subprocess.Popen(["adb", "exec-out", "sleep 5; screencap -p"],
                                        stdout=frame)
             try:
                 device.instrument("Ws72HomeFitAndroidTest#originalBooksShareOneHomePager", 1)
