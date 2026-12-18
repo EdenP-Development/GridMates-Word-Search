@@ -1,6 +1,9 @@
 package com.playereden.gridmates.wordsearch
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import com.playereden.gridmates.wordsearch.core.WordTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -305,7 +308,7 @@ internal fun PuzzleBookDetailScreen(
         listState.requestScrollToItem(0)
     }
     if (chaptersOpen && chapters.size > 1 && book != null) {
-        BookChapterPicker(book, completed, onDismiss = { chaptersOpen = false }) { chapterIndex ->
+        BookChapterPicker(book, completed, active = if (journal) visibleChapter else null, onDismiss = { chaptersOpen = false }) { chapterIndex ->
             chaptersOpen = false
             // Two list entries precede the first chapter: the cover and progress panel.
             val previous = chapters.take(chapterIndex).sumOf { 1 + it.pages.size }
@@ -313,8 +316,7 @@ internal fun PuzzleBookDetailScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().then(if (journal) Modifier.background(Forest)
-        .padding(horizontal = 5.dp).background(androidx.compose.ui.graphics.Color(0xFFFFEED0)) else Modifier)) {
+    Column(modifier.fillMaxSize().then(if (journal) Modifier.boundJournal(book!!.theme) else Modifier)) {
         Ws15BackHeader(
             title = if (journal) book!!.title.removeSuffix(" · TEST BOOK") else "Your Library",
             onBack = onBack,
@@ -329,7 +331,9 @@ internal fun PuzzleBookDetailScreen(
         )
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag("book-detail-list"),
+            modifier = Modifier.weight(1f).fillMaxWidth()
+                .then(if (journal) Modifier.pageTurn(bookId, visibleChapter) else Modifier)
+                .testTag("book-detail-list"),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -339,8 +343,8 @@ internal fun PuzzleBookDetailScreen(
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             val height = when {
                                 largeText -> 104.dp
-                                chapters[visibleChapter].pages.size <= 2 -> minOf(maxWidth * .67f, 248.dp)
-                                else -> minOf(maxWidth * .48f, 176.dp)
+                                chapters[visibleChapter].pages.size <= 2 -> minOf(maxWidth * .53f, 188.dp)
+                                else -> minOf(maxWidth * .40f, 142.dp)
                             }
                             BookWindow(book.theme, scene, Modifier.fillMaxWidth().height(height)
                                 .testTag("journal-window"), arched = false)
@@ -403,8 +407,10 @@ internal fun PuzzleBookDetailScreen(
                 if (journal) {
                     item(key = "journal-heading") {
                         val chapter = chapters[visibleChapter]
-                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        Column(Modifier.fillMaxWidth().padding(vertical = 2.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ChapterTab(book.theme, visibleChapter + 1,
+                                chapter.pages.count { it.id in completed }, chapter.pages.size)
                             Text(chapter.title.removeSuffix(" · TEST"),
                                 fontFamily = GridMatesStoryTypeface, color = Forest,
                                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
@@ -513,7 +519,7 @@ internal fun PuzzleBookDetailScreen(
                         if (journal && onPlayPage != null) {
                             val saved = !isComplete && (bookmark == page.id || page.id in bookmarkedPageIds)
                             val verb = if (isComplete) "Review" else action
-                            JournalPageRow(ordinal, page.boardSize.cells, page.challenge.label,
+                            JournalPageRow(book.theme, ordinal, page.boardSize.cells, page.challenge.label,
                                 verb, saved, isCurrent, largeText,
                                 Modifier.fillMaxWidth().testTag("book-detail-page-panel-" + page.id),
                                 onPlay = { onPlayPage(bookId, page.id) },
@@ -669,12 +675,12 @@ internal fun PuzzleBookDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { turn(visibleChapter - 1) }, enabled = visibleChapter > 0,
-                    modifier = Modifier.testTag("journal-prev")
+                    modifier = Modifier.homeTab().testTag("journal-prev")
                         .semantics { contentDescription = "Previous chapter" }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
                 Text("Chapter ${visibleChapter + 1} of ${chapters.size}", color = Forest,
                     modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 TextButton(onClick = { turn(visibleChapter + 1) }, enabled = visibleChapter < chapters.lastIndex,
-                    modifier = Modifier.testTag("journal-next")
+                    modifier = Modifier.homeTab().testTag("journal-next")
                         .semantics { contentDescription = "Next chapter" }) { Text("›", style = MaterialTheme.typography.headlineMedium) }
             }
         }
@@ -682,12 +688,12 @@ internal fun PuzzleBookDetailScreen(
 }
 
 @Composable
-private fun JournalPageRow(number: Int, cells: Int, challenge: String, verb: String,
+private fun JournalPageRow(theme: WordTheme, number: Int, cells: Int, challenge: String, verb: String,
     saved: Boolean, current: Boolean, largeText: Boolean, modifier: Modifier,
     onPlay: () -> Unit, onBookmark: (() -> Unit)?) {
     val description = "$verb page $number"
-    Column(modifier) {
-        androidx.compose.material3.HorizontalDivider(color = Gold.copy(alpha = .45f))
+    Column(modifier.background(if (current) Color(0xFFFFEBC2) else Color(0x88FFFDF3),
+        RoundedCornerShape(9.dp)).padding(horizontal = 8.dp)) {
         val details: @Composable () -> Unit = {
             Column {
                 Text("Page $number" + when {
@@ -701,16 +707,18 @@ private fun JournalPageRow(number: Int, cells: Int, challenge: String, verb: Str
             }
         }
         if (largeText) details()
-        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().heightIn(min = 67.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
+            if (verb == "Review") JournalSeal(theme, Modifier.size(41.dp)
+                .testTag("journal-complete-$number"))
             if (!largeText) Column(Modifier.weight(1f)) { details() }
             TextButton(onClick = onPlay, modifier = Modifier.heightIn(min = 48.dp)
                 .semantics { contentDescription = description }) { Text(verb, color = Forest) }
             if (onBookmark != null) {
-                TextButton(onClick = onBookmark, enabled = !saved,
-                    modifier = Modifier.heightIn(min = 48.dp).semantics {
+                TextButton(onClick = onBookmark, enabled = !saved, contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(48.dp).semantics {
                         contentDescription = if (saved) "Page $number bookmarked" else "Bookmark page $number"
-                    }) { Text(if (saved) "Saved" else "Bookmark") }
+                    }) { JournalRibbon(saved) }
             }
         }
     }

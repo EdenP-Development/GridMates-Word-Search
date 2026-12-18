@@ -37,7 +37,7 @@ import com.playereden.gridmates.wordsearch.core.WordTheme
 import java.io.IOException
 
 private val BrassInk = Color(0xFFF4BC50)
-private val WordTheme.cloth: Color get() = when (this) {
+internal val WordTheme.cloth: Color get() = when (this) {
     WordTheme.WOODLAND -> Color(0xFF205235)
     WordTheme.GARDEN -> Color(0xFF9C391B)
     WordTheme.SPACE -> Color(0xFF29356B)

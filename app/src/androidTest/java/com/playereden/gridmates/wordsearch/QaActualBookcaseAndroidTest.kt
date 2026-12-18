@@ -2,6 +2,9 @@ package com.playereden.gridmates.wordsearch
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -272,7 +275,8 @@ class QaActualBookcaseAndroidTest {
             compose.setContent {
                 GridMatesTheme {
                     BookLibraryFlow(original, progress, sessions, "classic",
-                        onExit = {}, showPrototypeArt = true)
+                        onExit = {}, showPrototypeArt = true,
+                        safeContentPadding = WindowInsets.safeDrawing.asPaddingValues())
                 }
             }
             val spine = compose.onNodeWithTag("ws16bh-spine-" + book.id)
@@ -283,6 +287,12 @@ class QaActualBookcaseAndroidTest {
             compose.onNodeWithTag("journal-window").assertIsDisplayed()
             compose.onNodeWithTag("journal-prev").assertIsNotEnabled()
             captureLibrary("bookcase-journal.png")
+            compose.onNodeWithTag("book-chapters").performClick()
+            compose.onNodeWithTag("book-chapter-picker").assertIsDisplayed()
+            captureLibrary("bookcase-contents.png")
+            compose.onNodeWithTag("book-chapter-jump-" + second.id).performClick()
+            compose.onNodeWithTag("journal-prev").assertIsEnabled().performClick()
+            compose.onNodeWithTag("journal-prev").assertIsNotEnabled()
             compose.onNodeWithTag("journal-next").performClick()
             compose.onNodeWithTag("journal-prev").assertIsEnabled()
             compose.onNodeWithContentDescription("Bookmark page $ordinal").performClick()
@@ -298,8 +308,34 @@ class QaActualBookcaseAndroidTest {
                 assertTrue(BookPageSessionStore(ctx, original, sessionName).session(book.id, page.id) != null)
                 assertEquals(1, sessions.journal.sessions.size)
             }
+            // Exercise recovery of a solved session through the normal book route.
+            val puzzle = com.playereden.gridmates.wordsearch.core.BookPageSessionRules
+                .puzzle(original, book.id, page.id)
+            compose.runOnIdle {
+                for (target in puzzle.targets) {
+                    val result = sessions.claim(book.id, page.id, target.positions.first(), target.positions.last())
+                    assertEquals(com.playereden.gridmates.wordsearch.core.ClaimStatus.FOUND, result.status)
+                }
+            }
+            compose.onNodeWithContentDescription("Resume page $ordinal").performClick()
+            compose.onNodeWithTag("journal-result-seal").assertIsDisplayed()
+            captureLibrary("bookcase-complete.png")
+            compose.onNodeWithTag("ws14k-back-to-book").performClick()
+            compose.onNodeWithTag("journal-complete-$ordinal").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Review page $ordinal").assertIsDisplayed()
+            compose.runOnIdle {
+                val reopened = BookLibraryStore(ctx, original, progressName)
+                assertEquals(setOf(page.id), reopened.progress.volumes[book.id]?.completedPageIds)
+            }
             compose.onNodeWithTag("ws15-back").performClick()
             spine.assertIsDisplayed()
+            for (other in original.books.filter { it.theme != WordTheme.WOODLAND }) {
+                compose.onNodeWithTag("ws16bh-spine-" + other.id).performClick()
+                compose.onNodeWithTag("library-view-pages").performClick()
+                compose.onNodeWithTag("journal-window").assertIsDisplayed()
+                captureLibrary("bookcase-journal-" + other.theme.name.lowercase() + ".png")
+                compose.onNodeWithTag("ws15-back").performClick()
+            }
         } finally {
             for (name in listOf(sessionName, progressName)) {
                 for (suffix in listOf("", ".bak", ".new")) java.io.File(ctx.filesDir, name + suffix).delete()

@@ -109,7 +109,8 @@ def verify_cabinet(layouts):
     if layouts and sys.argv[1:] == ["layouts"]:
         scale_visual_device()
     captures = {
-        "woodlandJournalKeepsChapterAndSessionAcrossBack": ("woodland", "journal", "bookmark"),
+        "woodlandJournalKeepsChapterAndSessionAcrossBack": (
+            "woodland", "journal", "bookmark", "contents", "complete", "journal-garden", "journal-space"),
         "sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations": (
             "one-volume", "two-volumes", "three-volumes", "blank", "garden", "space"),
         "packedCaseShowsAllThreeBooksAndSceneryAtLargeText": ("large-type",),
