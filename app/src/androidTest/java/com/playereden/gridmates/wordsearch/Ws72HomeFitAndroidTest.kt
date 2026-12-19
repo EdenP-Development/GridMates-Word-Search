@@ -1,6 +1,9 @@
 package com.playereden.gridmates.wordsearch
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.swipe
+import com.playereden.gridmates.wordsearch.core.BookPageSessionRules
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertTextContains
@@ -69,11 +72,40 @@ class Ws72HomeFitAndroidTest {
                 bounds.bottom <= viewport.bottom)
         }
         compose.onNodeWithText("0 of 45 pages complete").assertIsDisplayed()
+        val runtime = QaBookshelfRuntime.installed(context)
+        val woodland = runtime.shelf.catalog.books.single {
+            it.theme == com.playereden.gridmates.wordsearch.core.WordTheme.WOODLAND
+        }
         compose.onNodeWithTag("home-open-book").performClick()
         compose.waitForIdle()
+        // Only the disposable offline runner opts into advancing the QA save.
+        val solve = java.io.File(context.filesDir, "ws12-disposable-emulator").delete()
+        val done = if (solve) 1 else 0
+        if (solve) {
+            val page = runtime.shelf.catalog.pages(woodland.id).first()
+            val owner = requireNotNull(runtime.shelf.ownerOf(page.id))
+            val board = BookPageSessionRules.puzzle(runtime.catalog, owner, page.id)
+            for (word in board.targets) {
+                val start = word.positions.first()
+                val end = word.positions.last()
+                compose.onNodeWithTag("word-grid-touch-area").performTouchInput {
+                    val dx = width.toFloat() / board.size
+                    val dy = height.toFloat() / board.size
+                    swipe(Offset((start.col + .5f) * dx, (start.row + .5f) * dy),
+                        Offset((end.col + .5f) * dx, (end.row + .5f) * dy), durationMillis = 400L)
+                }
+                compose.waitForIdle()
+            }
+            compose.onNodeWithText("1 of 45 pages completed").assertIsDisplayed()
+            capture("result")
+            val saved = requireNotNull(QaBookshelfRuntime.installed(context).progressStore)
+            assertTrue(page.id in saved.progress.volumes[owner]?.completedPageIds.orEmpty())
+        }
         compose.onNodeWithContentDescription("Back to Home").performClick()
         compose.waitForIdle()
         title.assertTextContains("Woodland", substring = true)
+        compose.onNodeWithText("$done of 45 pages complete").assertIsDisplayed()
+        capture("returned")
         compose.onNodeWithTag("ws16-profile").performClick()
         compose.onNodeWithTag("ws16c-profile-summary").assertIsDisplayed()
         capture("profile")
@@ -88,14 +120,11 @@ class Ws72HomeFitAndroidTest {
         compose.onNodeWithContentDescription("Back to Profile").performClick()
         compose.onNodeWithContentDescription("Back to Home").performClick()
         compose.onNodeWithTag("ws16-full-shelf").performClick()
-        val woodland = QaBookshelfRuntime.installed(context).shelf.catalog.books.single {
-            it.theme == com.playereden.gridmates.wordsearch.core.WordTheme.WOODLAND
-        }
         compose.onNodeWithTag("ws16bh-spine-" + woodland.id).performClick()
-        compose.onNodeWithText("0 of 45 pages completed", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("$done of 45 pages completed", substring = true).assertIsDisplayed()
         capture("preview")
         compose.onNodeWithTag("library-view-pages").performClick()
-        compose.onNodeWithText("0 of 45 pages completed").assertIsDisplayed()
+        compose.onNodeWithText("$done of 45 pages completed").assertIsDisplayed()
         capture("journal")
     }
 
@@ -169,7 +198,9 @@ class Ws72HomeFitAndroidTest {
     private fun capture(name: String) {
         compose.waitForIdle()
         val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
-        automation.waitForIdle(150, 5000)
+        // Compose semantics can precede the hardware compositor and dialog dismissal.
+        automation.waitForIdle(500, 5000)
+        android.os.SystemClock.sleep(400)
         val bitmap = checkNotNull(automation.takeScreenshot())
         try {
             context.openFileOutput("ws72-$name.png", 0).use {

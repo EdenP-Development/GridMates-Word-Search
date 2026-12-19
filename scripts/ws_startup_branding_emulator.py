@@ -72,6 +72,11 @@ def verify_home():
     # SystemUI covers the carousel with its first-use immersive mode tutorial.
     if sys.argv[1:] in (["home"], ["software"]):
         device.adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+    if not any(device.adb("shell", "getprop", prop).strip() == b"1"
+               for prop in ("ro.boot.qemu", "ro.kernel.qemu")):
+        raise RuntimeError("The completion journey requires a disposable emulator")
+    device.adb("shell", "run-as", device.QA, "mkdir", "-p", "files")
+    device.adb("shell", "run-as", device.QA, "touch", "files/ws12-disposable-emulator")
     trace = device.REPORT / "home-carousel.log"
     with trace.open("wb") as output:
         recorder = subprocess.Popen(
@@ -98,7 +103,7 @@ def verify_home():
                 if not early.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
                     early.rename(early.with_suffix(".txt"))
     for name in ("ws72-original-books.png", "ws72-original-books.txt",
-                 "ws72-profile.png", "ws72-portraits.png", "ws72-fonts.png",
+                 "ws72-result.png", "ws72-returned.png", "ws72-profile.png", "ws72-portraits.png", "ws72-fonts.png",
                  "ws72-achievements.png", "ws72-albums.png", "ws72-preview.png", "ws72-journal.png"):
         data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert data, f"Missing Home evidence {name}"

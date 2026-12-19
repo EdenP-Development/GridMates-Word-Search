@@ -266,21 +266,14 @@ internal fun CollectionScreen(
                 }
                 return@collectionContent
             }
-            val remaining = nextPortrait?.let { (it.requiredCompletions - completed).coerceAtLeast(0) }
-            val heading = when (collectionTab) {
-                "Portraits" -> if (nextPortrait == null) "All Woodland companions collected"
+            if (collectionTab == "Portraits") {
+                val remaining = nextPortrait?.let { (it.requiredCompletions - completed).coerceAtLeast(0) }
+                val heading = if (nextPortrait == null) "All Woodland companions collected"
                     else "Next companion · ${nextPortrait.label} in $remaining more " +
                         if (remaining == 1) "puzzle" else "puzzles"
-                "Fonts" -> "Choose the lettering for your puzzle board"
-                else -> "${achievements.count { it.unlocked }} of ${achievements.size} achievements earned"
-            }
-            Text(heading, fontFamily = GridMatesStoryTypeface,
-                modifier = Modifier.fillMaxWidth().testTag("ws16bb-collection-heading"),
-                color = Forest, style = MaterialTheme.typography.titleMedium)
-
-            // The selected collection tab must open to its content immediately,
-            // not below a full-page profile header. Keep profile/dossier in Portraits.
-            if (collectionTab == "Portraits") {
+                Text(heading, fontFamily = GridMatesStoryTypeface,
+                    modifier = Modifier.fillMaxWidth().testTag("ws16bb-collection-heading"),
+                    color = Forest, style = MaterialTheme.typography.titleMedium)
                 // WS27: the profile has its own full dossier. On regular phones,
                 // keep only a short identity/edit strip so the first collectible row
                 // actually appears when opening the Collection screen.
