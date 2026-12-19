@@ -4,6 +4,8 @@ Before investigating a material issue, search the [Eden shared lessons learned l
 
 # Continue GridMates: Word Search
 
+**December 18 — [WS-R12 Profile, Collection and saved progress](docs/devlog/2026-12-18_WS_R12_collection.md).** PR #200 tested 81f252eaa4a0ab3c1de32035c01a7073320579fc. Android 50437988801 and art 50437988822 passed. All 18 device cases passed. First Woodland completion agrees across result, Home, preview and journal at 1 of 45. Next check large text, album layout and handset motion. Cover pass deferred. Keep Garden and Space QA-only and signed 128 preserved.
+
 **December 18 — [WS-R11 Illustrated journal and Android captures](docs/devlog/2026-12-18_WS_R11_journals.md).** PR #200 tested 3e0c174eafee7a41eaadeededa4754eed34a1d26. Android 50254290600 passed 18/18 including completion recovery and persisted progress. Art 50254290557 passed. Next verify progress across Home, Library and journal on the expanded catalog. Covers remain provisional. Preserve signed 128 and Woodland-only release.
 
 **December 16 — [WS-R10 Home and Android comparison](docs/devlog/2026-12-16_WS_R10_home.md).** PR #200 tested 17b96ad883da22bf42a1d3d3045c197e03651d06. Matching controls and arrows beneath covers. Android 49744086037 passed 18/18 including ordinary Home on Mesa. Art 49744086025 passed. Next journal interiors and live progress consistency. Keep signed 128 and Woodland-only release.
