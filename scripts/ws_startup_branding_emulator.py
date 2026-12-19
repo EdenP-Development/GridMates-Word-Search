@@ -97,7 +97,9 @@ def verify_home():
                 frame.flush()
                 if not early.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
                     early.rename(early.with_suffix(".txt"))
-    for name in ("ws72-original-books.png", "ws72-original-books.txt"):
+    for name in ("ws72-original-books.png", "ws72-original-books.txt",
+                 "ws72-profile.png", "ws72-portraits.png", "ws72-fonts.png",
+                 "ws72-achievements.png", "ws72-albums.png", "ws72-preview.png", "ws72-journal.png"):
         data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
         assert data, f"Missing Home evidence {name}"
         if name.endswith(".png"):

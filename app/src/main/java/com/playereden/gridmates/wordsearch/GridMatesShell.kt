@@ -1,5 +1,6 @@
 package com.playereden.gridmates.wordsearch
 
+import com.playereden.gridmates.wordsearch.core.WordTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
@@ -296,8 +297,8 @@ internal fun GridMatesShell(
                     Page.PUZZLE.name, Page.DAILY_PUZZLE.name -> "Back to results"
                     else -> "Back to Home"
                 },
-                modifier = Modifier.padding(contentPadding)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.padding(contentPadding).boundJournal(WordTheme.WOODLAND)
+                    .padding(start = 15.dp, end = 9.dp, top = 8.dp, bottom = 6.dp),
                 bookAlbums = bookAlbums,
                 activityAlbumAvailable = activityAlbumAvailable,
                 fromActivityResult = sectionReturnPageName == Page.PUZZLE.name ||
@@ -307,13 +308,16 @@ internal fun GridMatesShell(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
+                .then(if (page == Page.PROFILE) Modifier.boundJournal(WordTheme.WOODLAND) else Modifier)
                 .then(if (page == Page.PLAY) Modifier else Modifier.verticalScroll(pageScroll))
                 .padding(horizontal = 18.dp, vertical = when {
+                    page == Page.PROFILE -> 9.dp
                     compactHome -> 3.dp
                     page == Page.PLAY -> 6.dp
                     else -> 20.dp
                 }),
             verticalArrangement = Arrangement.spacedBy(when {
+                page == Page.PROFILE -> 10.dp
                 compactHome -> 3.dp
                 page == Page.PLAY -> 6.dp
                 else -> 16.dp

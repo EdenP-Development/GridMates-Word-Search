@@ -266,9 +266,17 @@ internal fun CollectionScreen(
                 }
                 return@collectionContent
             }
-            Text("Earn portraits and fonts by finishing puzzles. Everything is free.",
+            val remaining = nextPortrait?.let { (it.requiredCompletions - completed).coerceAtLeast(0) }
+            val heading = when (collectionTab) {
+                "Portraits" -> if (nextPortrait == null) "All Woodland companions collected"
+                    else "Next companion · ${nextPortrait.label} in $remaining more " +
+                        if (remaining == 1) "puzzle" else "puzzles"
+                "Fonts" -> "Choose the lettering for your puzzle board"
+                else -> "${achievements.count { it.unlocked }} of ${achievements.size} achievements earned"
+            }
+            Text(heading, fontFamily = GridMatesStoryTypeface,
                 modifier = Modifier.fillMaxWidth().testTag("ws16bb-collection-heading"),
-                color = Muted, style = MaterialTheme.typography.bodyMedium)
+                color = Forest, style = MaterialTheme.typography.titleMedium)
 
             // The selected collection tab must open to its content immediately,
             // not below a full-page profile header. Keep profile/dossier in Portraits.
@@ -284,7 +292,7 @@ internal fun CollectionScreen(
                             .testTag("ws27-compact-collection-identity"),
                             horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            PortraitBadge(equippedId, equippedName, 36)
+                            CompanionPlate(equippedId, equippedName, compact = true)
                             Column(Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                 Text(profile.identity.displayName, color = Forest,
@@ -300,7 +308,7 @@ internal fun CollectionScreen(
                                 showNameDialog = true
                             }, modifier = Modifier.heightIn(min = 48.dp)
                                 .testTag("ws16bu-edit-profile-name")) {
-                                Text("Edit display name", color = Forest,
+                                Text("Edit name", color = Forest,
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1)
                             }
@@ -310,7 +318,7 @@ internal fun CollectionScreen(
                         Row(Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            PortraitBadge(equippedId, equippedName, 40)
+                            CompanionPlate(equippedId, equippedName, compact = true)
                             Column(Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(profile.identity.displayName, color = Forest,
@@ -453,14 +461,6 @@ internal fun CollectionScreen(
                         }
                     }
                     PaperProgress(portraits.count { it.unlocked }, portraits.size)
-                    Text(
-                        if (nextPortrait == null) "You have earned every Woodland portrait."
-                        else "Next portrait: " + nextPortrait.label + " · " +
-                            (nextPortrait.requiredCompletions - completed).coerceAtLeast(0) +
-                            " more completed " + (if (nextPortrait.requiredCompletions - completed == 1)
-                                "puzzle" else "puzzles") + " to unlock.",
-                        color = Muted, style = MaterialTheme.typography.bodySmall
-                    )
                 }
             }
         }
@@ -558,7 +558,7 @@ internal fun WoodlandCollectionAccent(modifier: Modifier = Modifier.size(58.dp))
 }
 
 @Composable
-private fun PortraitBadge(
+internal fun PortraitBadge(
     id: String, label: String, sizeDp: Int, unlocked: Boolean = true
 ) {
     val context = LocalContext.current

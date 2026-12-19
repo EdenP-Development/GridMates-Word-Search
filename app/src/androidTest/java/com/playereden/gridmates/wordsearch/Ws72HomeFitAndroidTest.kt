@@ -68,11 +68,35 @@ class Ws72HomeFitAndroidTest {
             assertTrue("$tag outside the initial viewport", bounds.top >= viewport.top &&
                 bounds.bottom <= viewport.bottom)
         }
+        compose.onNodeWithText("0 of 45 pages complete").assertIsDisplayed()
         compose.onNodeWithTag("home-open-book").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Back to Home").performClick()
         compose.waitForIdle()
         title.assertTextContains("Woodland", substring = true)
+        compose.onNodeWithTag("ws16-profile").performClick()
+        compose.onNodeWithTag("ws16c-profile-summary").assertIsDisplayed()
+        capture("profile")
+        compose.onNodeWithTag("ws16c-profile-collection").performScrollTo().performClick()
+        compose.onNodeWithTag("ws16bu-edit-profile-name").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        capture("portraits")
+        for (tab in listOf("fonts", "achievements", "albums")) {
+            compose.onNodeWithTag("ws25-collection-tab-$tab").performClick()
+            capture(tab)
+        }
+        compose.onNodeWithContentDescription("Back to Profile").performClick()
+        compose.onNodeWithContentDescription("Back to Home").performClick()
+        compose.onNodeWithTag("ws16-full-shelf").performClick()
+        val woodland = QaBookshelfRuntime.installed(context).shelf.catalog.books.single {
+            it.theme == com.playereden.gridmates.wordsearch.core.WordTheme.WOODLAND
+        }
+        compose.onNodeWithTag("ws16bh-spine-" + woodland.id).performClick()
+        compose.onNodeWithText("0 of 45 pages completed", substring = true).assertIsDisplayed()
+        capture("preview")
+        compose.onNodeWithTag("library-view-pages").performClick()
+        compose.onNodeWithText("0 of 45 pages completed").assertIsDisplayed()
+        capture("journal")
     }
 
     @Test fun captureV114Home() {
@@ -139,6 +163,10 @@ class Ws72HomeFitAndroidTest {
             it.write("dailyHeightDp=${daily.getUnclippedBoundsInRoot().height.value}\n")
             it.write("togetherHeightDp=${together.getUnclippedBoundsInRoot().height.value}\n")
         }
+        capture(name)
+    }
+
+    private fun capture(name: String) {
         compose.waitForIdle()
         val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
         automation.waitForIdle(150, 5000)
