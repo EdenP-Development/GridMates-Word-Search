@@ -83,12 +83,12 @@ class Ws70HomeLibraryAndroidTest {
         }
         val leftEdges = spines.map { it.getUnclippedBoundsInRoot().left }
         assertTrue(leftEdges.zipWithNext().all { (a, b) -> a < b })
-        val slots = if (expectedWidth == 393) 4 else 3
+        val slots = ((expectedWidth * .8f - 8f) / 53f).toInt().coerceIn(1, 12)
         for (position in 0 until slots) {
-            compose.onNodeWithTag("ws35-binding-blank-1-$position")
+            compose.onNodeWithTag("ws35-binding-blank-1-$position", useUnmergedTree = true)
                 .assertIsDisplayed().assertHasNoClickAction()
         }
-        if (slots == 4) compose.onNodeWithTag("ws35-binding-blank-0-3")
+        for (position in 3 until slots) compose.onNodeWithTag("ws35-binding-blank-0-$position", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
         capture("ws70-$expectedWidth-library.png")
 

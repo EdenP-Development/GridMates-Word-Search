@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,12 +27,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 private val HomeModeCardMinHeight = 54.dp
+
+// Match the four shortcuts while keeping the stronger green for primary actions.
+internal val homeTabShape = RoundedCornerShape(12.dp)
+internal fun Modifier.homeTab() = background(
+    Brush.verticalGradient(listOf(Color(0xFFFFFAE9), Color(0xFFF6E6C6))), homeTabShape
+).border(1.dp, Color(0xFFA67738), homeTabShape)
 
 /** Asset-first Home actions, retaining the accessible native button hit boxes. */
 @Composable
@@ -40,22 +47,23 @@ internal fun Ws16BHomeActions(
     onMyPuzzles: () -> Unit,
     showQuickPlay: Boolean,
     onQuickPlay: () -> Unit,
-    compactHome: Boolean = false
+    compactHome: Boolean = false,
+    dailyStatus: String? = null
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Keep comfortable icon+title space; stack at high font scales rather
         // than compressing the squirrels and shortening accessible labels.
-        val stacked = maxWidth < 305.dp || LocalDensity.current.fontScale >= 1.25f
+        val stacked = maxWidth < 264.dp || LocalDensity.current.fontScale >= 1.25f
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Ws16BDailyButton(onDaily, Modifier.fillMaxWidth())
-                Ws16BTogetherButton(onNearby, Modifier.fillMaxWidth(), true)
+                Ws16BDailyButton(onDaily, dailyStatus, Modifier.fillMaxWidth())
+                Ws16BTogetherButton(onNearby, Modifier.fillMaxWidth())
             }
         } else {
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Ws16BDailyButton(onDaily, Modifier.weight(1.38f))
-                Ws16BTogetherButton(onNearby, Modifier.weight(1f), false)
+                Ws16BDailyButton(onDaily, dailyStatus, Modifier.weight(1.12f))
+                Ws16BTogetherButton(onNearby, Modifier.weight(1f))
             }
         }
     }
@@ -109,63 +117,36 @@ internal fun Ws16BHomeActions(
 }
 
 @Composable
-private fun Ws16BDailyButton(onClick: () -> Unit, modifier: Modifier) {
-    GridMatesIllustratedFrame(
-        modifier = modifier.heightIn(min = HomeModeCardMinHeight)
-            .qaTrackBounds("Daily Puzzle")
-            .testTag("ws16-action-daily")
-            .semantics { contentDescription = "Open Daily Puzzle" },
-        variant = GridMatesFrameVariant.MEDIUM,
-        onClick = onClick
-    ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = HomeModeCardMinHeight)
-            .padding(horizontal = 9.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Ws16BActionArt(Ws16BArt.DAILY, iconSize = 42.dp)
-            Text("Daily Puzzle", modifier = Modifier.weight(1f),
-                color = Forest, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2)
-        }
-    }
+private fun Ws16BDailyButton(onClick: () -> Unit, status: String?, modifier: Modifier) {
+    HomeModeLink(modifier.qaTrackBounds("Daily Puzzle").testTag("ws16-action-daily"),
+        Ws16BArt.DAILY, "Daily Puzzle", status,
+        status?.let { "Open Daily Puzzle, $it" } ?: "Open Daily Puzzle", onClick)
 }
 
 @Composable
-private fun Ws16BTogetherButton(onClick: () -> Unit, modifier: Modifier,
-                                 stacked: Boolean) {
-    GridMatesIllustratedFrame(
-        modifier = modifier.heightIn(min = HomeModeCardMinHeight)
-            .qaTrackBounds("Together")
-            .testTag("ws16-action-together")
-            .semantics { contentDescription = "Open Together on local Wi-Fi" },
-        variant = GridMatesFrameVariant.MEDIUM,
-        onClick = onClick
+private fun Ws16BTogetherButton(onClick: () -> Unit, modifier: Modifier) {
+    HomeModeLink(modifier.qaTrackBounds("Together").testTag("ws16-action-together"),
+        Ws16BArt.TOGETHER, "Together", null, "Open Together on local Wi-Fi", onClick)
+}
+
+@Composable
+private fun HomeModeLink(modifier: Modifier, art: Ws16BArt, title: String, status: String?,
+                         description: String, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(
+        onClick = onClick,
+        shape = homeTabShape,
+        modifier = modifier.homeTab().heightIn(min = HomeModeCardMinHeight)
+            .semantics { contentDescription = description },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp)
     ) {
-        if (stacked) {
-            Row(Modifier.fillMaxWidth().heightIn(min = HomeModeCardMinHeight)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                Ws16BActionArt(Ws16BArt.TOGETHER, iconSize = 42.dp)
-                Text("Together", color = Forest,
-                    fontWeight = FontWeight.Bold,
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Ws16BActionArt(art, iconSize = 36.dp)
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(title, color = Forest, fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.titleSmall)
-            }
-        } else {
-            // Same art size and title hierarchy as Daily, adjusted for this
-            // narrower card. No top-stacked squirrel icon or tiny caption.
-            Row(Modifier.fillMaxWidth().heightIn(min = HomeModeCardMinHeight)
-                .padding(horizontal = 7.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Ws16BActionArt(Ws16BArt.TOGETHER, iconSize = 39.dp)
-                Text("Together", modifier = Modifier.weight(1f),
-                    color = Forest, fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.titleSmall,
-                    textAlign = TextAlign.Start,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1)
+                if (status != null) Text(status, color = Muted,
+                    style = MaterialTheme.typography.labelSmall)
             }
         }
     }

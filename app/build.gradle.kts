@@ -1,3 +1,5 @@
+import java.net.URI
+import java.security.MessageDigest
 import javax.inject.Inject
 
 plugins {
@@ -38,6 +40,9 @@ android {
             signingConfig = signingConfigs.getByName("wordSearchQa")
             // A QA build installs alongside the eventual production Word Search.
             applicationIdSuffix = ".qa"
+            // Opt-in diagnostic APK only. The archived debug APK keeps normal rendering.
+            manifestPlaceholders["homeAcceleration"] = !providers.gradleProperty("wsSoftwareHome")
+                .map(String::toBooleanStrict).orElse(false).get()
             versionNameSuffix = "-qa"
         }
         getByName("release") {
@@ -51,6 +56,11 @@ android {
         }
     }
 
+    if (wordSearchBetaCandidate) {
+        // Reuse the established signed owner launcher; never import debug resources.
+        sourceSets.named("release") { res.srcDir("src/betaPlaytest/res") }
+    }
+
     sourceSets.named("betaPlaytest") {
         // Review the same catalog and artwork as QA under the beta identity.
         java.srcDir("src/debug/java")
@@ -59,6 +69,9 @@ android {
 
     buildFeatures {
         compose = true
+    }
+    androidResources {
+        noCompress += "m4a"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -112,15 +125,15 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
 
 androidComponents.onVariants(androidComponents.selector().withBuildType("betaPlaytest")) { playtest ->
     playtest.outputs.forEach {
-        it.versionCode.set(126)
-        it.versionName.set("0.9.75-beta.1-gridmates-icon-playtest")
+        it.versionCode.set(127)
+        it.versionName.set("0.9.75-beta.1-woodland-music-playtest")
     }
 }
 
 androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { release ->
     if (wordSearchBetaCandidate) {
         release.outputs.forEach {
-            it.versionCode.set(121)
+            it.versionCode.set(128)
             it.versionName.set("0.9.75-beta.1")
         }
     }
@@ -202,4 +215,149 @@ val rasterizeWs12FieldNotes by tasks.registering(Exec::class) {
 }
 tasks.matching { it.name in previewAssetTasks }.configureEach {
     dependsOn(rasterizeWs12FieldNotes)
+}
+
+
+// Exact hub artwork, fetched only at build time and verified on every build.
+abstract class PrepareStartupBranding : DefaultTask() {
+    @get:Input abstract val offline: Property<Boolean>
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun prepare() {
+        val pins = listOf(
+            Triple(
+                "spudacus.png",
+                "015645bffb612e0f4311ec5a2d29e9c8bad91289/branding/spudacus/v1.0/full-transparent.png",
+                "74773dbda822161f73a639f959e8bce5c6e0b333a94ebeb8ee27f620d4995d25"
+            ),
+            Triple(
+                "gridmates.png",
+                "9affedc94ca5a6b896d36148f46f14a4e8218c3a/branding/gridmates/v1.0/runtime-transparent.png",
+                "eef6d631cac0b9523f7e0dbebac229f9a2458d36fe2e73e111d251704d9ff292"
+            )
+        )
+        val folder = assets.get().dir("branding/startup/v1").asFile
+        folder.mkdirs()
+        fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
+        for ((name, source, expected) in pins) {
+            val dest = folder.resolve(name)
+            if (!dest.isFile || hash(dest.readBytes()) != expected) {
+                check(!offline.get()) { "Missing verified startup artwork: $name" }
+                val connection = URI("https://raw.githubusercontent.com/EdenP-Development/Eden-Development-Standards/" + source).toURL()
+                    .openConnection().apply {
+                        connectTimeout = 15000
+                        readTimeout = 30000
+                    }
+                val bytes = connection.getInputStream().use { it.readNBytes(16 * 1024 * 1024 + 1) }
+                check(bytes.size <= 16 * 1024 * 1024 && hash(bytes) == expected) {
+                    "Startup artwork verification failed: $name"
+                }
+                dest.writeBytes(bytes)
+            }
+            check(hash(dest.readBytes()) == expected) { "Startup artwork verification failed: $name" }
+        }
+    }
+}
+
+val prepareStartupBranding = tasks.register<PrepareStartupBranding>("prepareStartupBranding") {
+    assets.convention(layout.buildDirectory.dir("generated/startupBranding/assets"))
+    offline.set(gradle.startParameter.isOffline)
+    outputs.upToDateWhen { false }
+}
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addGeneratedSourceDirectory(prepareStartupBranding, PrepareStartupBranding::assets)
+}
+
+abstract class StageCozyPuzzleMusic : DefaultTask() {
+    @get:InputDirectory abstract val tracks: DirectoryProperty
+    @get:InputFile abstract val manifest: RegularFileProperty
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun stage() {
+        val source = manifest.get().asFile
+        val pins = source.readLines().associate { line ->
+            val (_, _, name, digest) = line.split('\t')
+            check(name.matches(Regex("track_0[1-6]\\.m4a"))) { "Unexpected Cozy Puzzle filename: $name" }
+            name to digest
+        }
+        check(pins.size == 6) { "Expected the six Cozy Puzzle tracks" }
+        val output = assets.get().dir("audio/cozy-puzzle/v0.1").asFile
+        files.sync {
+            from(tracks) { include(pins.keys) }
+            from(source)
+            into(output)
+        }
+        for ((name, expected) in pins) {
+            val bytes = output.resolve(name).readBytes()
+            val actual = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it.toInt() and 255) }
+            check(actual == expected) { "Cozy Puzzle checksum mismatch: $name" }
+        }
+    }
+}
+
+val cozyPuzzleInput = providers.gradleProperty("wordSearchCozyPuzzleInput")
+// The signed public beta candidate must include the same six verified tracks.
+// Ordinary release isolation builds remain independent of private audio inputs.
+if (wordSearchBetaCandidate) {
+    check(cozyPuzzleInput.isPresent) { "Public beta candidate requires the pinned Cozy Puzzle soundtrack" }
+}
+if (cozyPuzzleInput.isPresent) {
+    val stageCozyPuzzleMusic = tasks.register<StageCozyPuzzleMusic>("stageCozyPuzzleMusic") {
+        tracks.fileValue(rootProject.file(cozyPuzzleInput.get()))
+        manifest.set(rootProject.layout.projectDirectory.file("design/audio/cozy-puzzle-v0.1.tsv"))
+        assets.set(layout.buildDirectory.dir("generated/cozyPuzzleMusic/assets"))
+    }
+    androidComponents.onVariants { variant ->
+        if (variant.buildType in previewBuildTypes ||
+            (variant.buildType == "release" && wordSearchBetaCandidate)) {
+            variant.sources.assets?.addGeneratedSourceDirectory(stageCozyPuzzleMusic, StageCozyPuzzleMusic::assets)
+        }
+    }
+}
+
+
+// Candidate-only Library art: select individual existing source-matched sprites,
+// never the entire debug asset tree. Publication approval remains a separate gate.
+abstract class StagePublicWoodlandArt : DefaultTask() {
+    @get:InputDirectory abstract val source: DirectoryProperty
+    @get:OutputDirectory abstract val assets: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction fun stage() {
+        val allowed = listOf(
+            "ws35/spines/woodland.png",
+            "ws35/spines/tobacco.png",
+            "ws35/spines/auburn.png",
+            "ws35/spines/slate.png",
+            "ws36/covers/woodland.png",
+            "ws16as/shell/top_crown.png",
+            "ws16as/shell/left_pilaster.png",
+            "ws16as/shell/recessed_backboard.png",
+            "ws16as/shell/right_pilaster.png",
+            "ws16as/shell/bottom_base.png",
+            "ws16bi/shelf.png",
+            "ws16bs/home-parchment-wash-v1.png"
+        )
+        for (name in allowed) {
+            check(source.get().file(name).asFile.isFile) { "Missing candidate Library art: $name" }
+        }
+        files.sync {
+            from(source) { include(allowed) }
+            into(assets)
+        }
+    }
+}
+if (wordSearchBetaCandidate) {
+    val stagePublicWoodlandArt = tasks.register<StagePublicWoodlandArt>("stagePublicWoodlandArt") {
+        source.set(layout.projectDirectory.dir("src/debug/assets"))
+        assets.set(layout.buildDirectory.dir("generated/publicWoodlandArt/assets"))
+    }
+    androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(stagePublicWoodlandArt, StagePublicWoodlandArt::assets)
+    }
 }

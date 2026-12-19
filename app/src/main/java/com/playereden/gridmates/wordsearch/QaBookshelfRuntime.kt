@@ -1,6 +1,12 @@
 package com.playereden.gridmates.wordsearch
 
 import android.content.Context
+import android.util.AtomicFile
+import com.playereden.gridmates.wordsearch.core.BookJournalTransfer
+import com.playereden.gridmates.wordsearch.core.BookProgressCodec
+import com.playereden.gridmates.wordsearch.core.BookPageSessionCodec
+import com.playereden.gridmates.wordsearch.core.BookLibraryProgress
+import com.playereden.gridmates.wordsearch.core.BookPageSessionJournal
 import com.playereden.gridmates.wordsearch.core.BookCatalog
 import java.io.File
 
@@ -29,6 +35,7 @@ internal class QaBookshelfRuntime(
 
     private val applicationContext = context.applicationContext
     val enabled: Boolean = BookQaPilot.enabled
+    val publicEdition: Boolean = BookQaPilot.publicEdition
 
     private val originalCatalog by lazy {
         if (enabled) BookQaPilot.catalog() else BookCatalog()
@@ -49,6 +56,9 @@ internal class QaBookshelfRuntime(
     val shelf by lazy { BookShelfPresentation(catalog, BookQaPilot.editorialBookIds) }
 
     companion object {
+        internal const val PUBLIC_PROGRESS = "gridmates_wordsearch_book_progress_v1.dat"
+        internal const val PUBLIC_SESSIONS = "gridmates_wordsearch_book_sessions_v1.dat"
+
         fun installed(context: Context) = QaBookshelfRuntime(
             context,
             chapterProgress = "gridmates_wordsearch_ws66_v110_qa_progress_v1.dat",
@@ -96,15 +106,58 @@ internal class QaBookshelfRuntime(
     }
 
     val progressStore: BookLibraryStore? by lazy {
-        if (enabled) copiedProgress() else null
+        if (!enabled) null
+        else if (publicEdition) BookLibraryStore(applicationContext, catalog, PUBLIC_PROGRESS)
+        else copiedProgress()
     }
 
     private val pendingSessions = lazy {
-        if (enabled) copiedSessions() else null
+        if (!enabled) null
+        else if (publicEdition) BookPageSessionStore(applicationContext, catalog, PUBLIC_SESSIONS)
+        else copiedSessions()
     }
 
     val sessionStore: BookPageSessionStore?
         get() = pendingSessions.value
+
+    fun editionMigration(solo: SoloStore): GameBackupManager = GameBackupManager(
+        applicationContext, solo,
+        books = { BookBackupStores(catalog, requireNotNull(progressStore), requireNotNull(sessionStore)) },
+        journalName = "gridmates_wordsearch_woodland_migration_v1.json",
+        bookJournalTransfer = BookJournalTransfer.reviewedWoodland(), editionMigration = true
+    )
+
+    fun migrateEdition(manager: GameBackupManager): Boolean = manager.migrateEdition(
+        readLegacy = {
+            val progress = listOfNotNull(varietyProgress, chapterProgress, previewProgress, previousProgress)
+                .firstOrNull(::alreadySaved)
+            val sessions = listOfNotNull(varietySessions, chapterSessions, previewSessions, previousSessions)
+                .firstOrNull(::alreadySaved)
+            if (progress == null && sessions == null) null
+            else Pair(
+                progress?.let { readLegacyJournal(it, BookProgressCodec.MAX_BYTES) }
+                    ?: BookProgressCodec.encode(catalog, BookLibraryProgress()),
+                sessions?.let { readLegacyJournal(it, BookPageSessionCodec.MAX_BYTES) }
+                    ?: BookPageSessionCodec.encode(catalog, BookPageSessionJournal())
+            )
+        },
+        destinationExists = { alreadySaved(PUBLIC_PROGRESS) || alreadySaved(PUBLIC_SESSIONS) }
+    )
+
+    private fun readLegacyJournal(name: String, limit: Int): ByteArray {
+        val atomic = AtomicFile(File(applicationContext.filesDir, name))
+        return atomic.openRead().use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(output.size() + count <= limit) { "Legacy journal exceeds its size limit" }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+    }
 
     fun syncBookRewards(solo: SoloStore): Boolean {
         if (!enabled) return true

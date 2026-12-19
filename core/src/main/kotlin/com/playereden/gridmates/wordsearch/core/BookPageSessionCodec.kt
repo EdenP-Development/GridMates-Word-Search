@@ -61,7 +61,12 @@ object BookPageSessionCodec {
         return payload + MessageDigest.getInstance("SHA-256").digest(payload)
     }
 
-    fun decode(catalog: BookCatalog, bytes: ByteArray): BookPageSessionJournal {
+    fun decode(catalog: BookCatalog, bytes: ByteArray): BookPageSessionJournal =
+        decodeRecords(bytes).also { BookPageSessionRules.validate(catalog, it) }
+
+    // Migration only: structural and checksum validation; caller must validate
+    // mapped records against the destination catalog before persisting.
+    internal fun decodeRecords(bytes: ByteArray): BookPageSessionJournal {
         require(bytes.size in (4 + 8 + SHA_SIZE)..MAX_BYTES) {
             "Partial book journal is missing, truncated, or oversized"
         }
@@ -110,7 +115,6 @@ object BookPageSessionCodec {
             require(data.available() == 0) { "Unsupported journal trailing data" }
             val result = BookPageSessionJournal(sessions)
             // Never discard unknown pages, unknown words or stale hashes.
-            BookPageSessionRules.validate(catalog, result)
             return result
         } catch (e: IOException) {
             throw IllegalArgumentException("Unreadable partial book session journal", e)

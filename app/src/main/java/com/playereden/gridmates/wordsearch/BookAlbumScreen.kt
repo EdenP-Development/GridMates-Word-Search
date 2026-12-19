@@ -50,8 +50,8 @@ internal fun BookAlbumContent(album: BookAlbumProgress) {
         GridMatesInfoPanel(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BookArt(album.theme, BookArtKind.EMBLEM, Modifier.size(52.dp), fieldNotes = true,
-                    pageAccentCandidate = true)
+                BookArt(album.theme, if (BookQaPilot.publicEdition) BookArtKind.COVER else BookArtKind.EMBLEM, Modifier.size(52.dp), fieldNotes = true,
+                    pageAccentCandidate = !BookQaPilot.publicEdition)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${album.title} album", color = Forest,
                         modifier = Modifier.semantics { heading() },
@@ -73,7 +73,9 @@ internal fun BookAlbumContent(album: BookAlbumProgress) {
                     val art = Modifier.size(46.dp).alpha(if (stamp.earned) 1f else .28f)
                     val usesRobin = stamp.goal.id == "woodland-dawn-chorus" &&
                         WoodlandCollectionAccent(art)
-                    if (!usesRobin) {
+                    if (BookQaPilot.publicEdition) {
+                        Ws29AchievementMedal(stamp.goal.id, stamp.earned, size = 46.dp)
+                    } else if (!usesRobin) {
                         val kind = when (index) {
                             0 -> BookArtKind.EMBLEM
                             1 -> BookArtKind.CHAPTER
@@ -106,8 +108,8 @@ internal fun BookAlbumLink(
 ) {
     AlbumLink("${album.title} album", album.earnedCount, album.stamps.size, onClick,
         Modifier.testTag("book-album-link-${album.bookId}"), newlyEarned) {
-        BookArt(album.theme, BookArtKind.EMBLEM, Modifier.size(32.dp), fieldNotes = true,
-            pageAccentCandidate = true)
+        BookArt(album.theme, if (BookQaPilot.publicEdition) BookArtKind.COVER else BookArtKind.EMBLEM, Modifier.size(32.dp), fieldNotes = true,
+            pageAccentCandidate = !BookQaPilot.publicEdition)
     }
 }
 

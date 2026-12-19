@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,9 +33,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.playereden.gridmates.wordsearch.core.DailyChallenge
 import com.playereden.gridmates.wordsearch.core.BookCatalog
 import com.playereden.gridmates.wordsearch.core.BookLibraryProgress
 import com.playereden.gridmates.wordsearch.core.BookProgressRules
@@ -45,7 +44,7 @@ import com.playereden.gridmates.wordsearch.core.WordSearchRules
 import kotlinx.coroutines.launch
 
 /** WS-16: real carousel-first Home, with native buttons and preserved local saves.
- * Books remain QA-only until the existing editorial/release gates approve them.
+ * Use only the editions supplied by the active build variant.
  */
 @Composable
 internal fun Ws16HomeScreen(
@@ -84,7 +83,8 @@ internal fun Ws16HomeScreen(
     val active = store.profile.active
     val soloPuzzle = remember(active.puzzleId) { SoloProgressRules.puzzle(active) }
     val soloComplete = WordSearchRules.complete(soloPuzzle, active.foundIds)
-    val soloSize = active.boardSize?.cells ?: active.difficulty.gridSize
+    val today = DailyChallenge.today()
+    val daily = store.profile.dailyEntries.firstOrNull { it.date == today }
 
     val sectionSpacing = if (compactHome) 3.dp else 6.dp
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(sectionSpacing)) {
@@ -107,7 +107,8 @@ internal fun Ws16HomeScreen(
                 Ws16IHeaderDivider()
                 store.warning?.let { message ->
                     PaperPanel(Modifier.fillMaxWidth()) {
-                        Text(message, color = Gold, style = MaterialTheme.typography.bodyMedium)
+                        Text(message, color = Gold, style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
                     }
                 }
 
@@ -119,9 +120,9 @@ internal fun Ws16HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(if (compactHome) 5.dp else 6.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Your puzzle books", color = Forest, fontWeight = FontWeight.Bold,
+                            Text("Your puzzle books", fontFamily = GridMatesStoryTypeface, color = Forest, fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium)
-                            Text("${pager.settledPage + 1} of ${books.size}",
+                            if (books.size > 1) Text("${pager.settledPage + 1} of ${books.size}",
                                 color = Muted, style = MaterialTheme.typography.labelSmall)
                         }
                         Ws16BookCoverPager(
@@ -140,17 +141,27 @@ internal fun Ws16HomeScreen(
                             }.getOrDefault(0)
                         }
                         val pages = catalog.pages(selected.id).size
-                        Text(selected.title.removeSuffix(" · TEST BOOK") +
-                                " · $count/$pages pages complete",
-                            color = Forest, style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().testTag("ws16-selected-book"))
-                        // Dynamic chapter completion; no painted-in progress or fabricated count.
-                        PaperProgress(count, pages,
-                            Modifier.padding(horizontal = 34.dp)
-                                .testTag("ws25-home-book-progress"))
+                        val title = selected.title.removeSuffix(" · TEST BOOK")
+                        // Both the cover and the explicit action enter the same book.
+                        // Only the separate Solo control resumes the free-play save.
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(title, color = Forest, fontFamily = GridMatesStoryTypeface,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.testTag("ws16-selected-book"))
+                                Text("$count of $pages pages complete", color = Muted,
+                                    style = MaterialTheme.typography.labelMedium)
+                                PaperProgress(count, pages,
+                                    Modifier.fillMaxWidth().testTag("ws25-home-book-progress"))
+                            }
+                            GridMatesIllustratedPill("Open", onClick = { onPlayBook(selected.id) },
+                                modifier = Modifier.testTag("home-open-book").semantics {
+                                    contentDescription = "Open $title puzzle book"
+                                })
+                        }
                     }
                 } else {
                     // A production build without editorially approved books must never
@@ -188,7 +199,7 @@ internal fun Ws16HomeScreen(
                         Spacer(Modifier.width(1.dp).height(31.dp)
                             .background(Color(0x77B78F47)))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(if (soloComplete) "New puzzle" else "Continue",
+                            Text(if (soloComplete) "New Solo" else "Continue Solo",
                                 color = Forest, fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleSmall)
                             // Keep progress explicit and on one line at normal phone widths.
@@ -211,6 +222,11 @@ internal fun Ws16HomeScreen(
                     }
                 }
                 Ws16BHomeActions(
+                    dailyStatus = when {
+                        daily == null -> null
+                        daily.completed -> "Completed"
+                        else -> "${daily.run.foundIds.size} found"
+                    },
                     onDaily = onDaily,
                     onNearby = onNearby,
                     onCustom = onNewSolo,
@@ -219,11 +235,6 @@ internal fun Ws16HomeScreen(
                     onQuickPlay = onQuickPlay,
                     compactHome = compactHome
                 )
-                store.warning?.let { warning ->
-                    Text(warning, color = Gold, modifier = Modifier.fillMaxWidth()
-                        .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodyMedium)
-                }
             }
         }
     }

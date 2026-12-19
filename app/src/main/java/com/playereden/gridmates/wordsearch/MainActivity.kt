@@ -22,11 +22,12 @@ class MainActivity : ComponentActivity() {
     private val soloStore by lazy { SoloStore(applicationContext) }
     private val nearbyRooms by lazy { ViewModelProvider(this)[NearbyRoomViewModel::class.java] }
     private val qaBookshelf by lazy { QaBookshelfRuntime.installed(applicationContext) }
+    private val music by lazy { CozyPuzzleMusic.load(applicationContext) }
 
     private var displayMode by mutableStateOf(DisplayMode.FULLSCREEN)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Native Android splash only. No timer or artificial loading overlay.
+        // Keep the platform splash readiness-based; shared branding follows in Compose.
         installSplashScreen()
         super.onCreate(savedInstanceState)
         savedInstanceState?.getString(DAILY_DATE_STATE)?.let(soloStore::restoreDailySelection)
@@ -43,17 +44,21 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             GridMatesTheme {
-                GridMatesShell(
-                    soloStore, nearbyRooms, qaBookshelf,
-                    displayMode = displayMode,
-                    onDisplayModeChange = { requested ->
-                        if (requested != displayMode) {
-                            displayMode = requested
-                            DisplayModePreferences.save(applicationContext, requested)
-                            applyDisplayMode(requested)
+                StartupBranding(showInitially = savedInstanceState == null, lifecycle = lifecycle) { startupFinished ->
+                    GridMatesShell(
+                        soloStore, nearbyRooms, qaBookshelf,
+                        displayMode = displayMode,
+                        music = music,
+                        musicReady = startupFinished,
+                        onDisplayModeChange = { requested ->
+                            if (requested != displayMode) {
+                                displayMode = requested
+                                DisplayModePreferences.save(applicationContext, requested)
+                                applyDisplayMode(requested)
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -88,6 +93,16 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         soloStore.setForeground(true)
         qaBookshelf.setForeground(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        music?.setForeground(true)
+    }
+
+    override fun onPause() {
+        music?.setForeground(false)
+        super.onPause()
     }
 
     override fun onStop() {

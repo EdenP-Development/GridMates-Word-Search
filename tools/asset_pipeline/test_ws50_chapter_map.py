@@ -31,13 +31,20 @@ class ChapterRecipeContract(unittest.TestCase):
             self.assertEqual(len(allowed), len(set(allowed)))
         self.assertIn('"Birdsong"', runtime)
         self.assertIn("\tBirdsong\tbirds\tbirds\n", MAP.read_text())
-    def test_original_qa_books_and_release_not_modified(self):
+    def test_original_qa_books_and_reviewed_release_boundary(self):
         runtime = QA_RUNTIME.read_text()
         self.assertIn("(3..8).map { chapter ->", runtime)
         self.assertIn('volume("woodland", "Woodland", WordTheme.WOODLAND, 171L)', runtime)
         self.assertIn('volume("space", "Space", WordTheme.SPACE, 281L)', runtime)
         self.assertIn('volume("garden", "Garden", WordTheme.GARDEN, 391L)', runtime)
-        self.assertIn("const val enabled = false", RELEASE.read_text())
+        release = RELEASE.read_text()
+        self.assertIn("const val enabled = true", release)
+        self.assertIn("fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog", release)
+        self.assertIn("val editorialBookIds = emptySet<String>()", release)
+        for name in ("appendChapterPreview", "appendVarietyPreview"):
+            self.assertIn(f"fun {name}(context: Context, legacy: BookCatalog): BookCatalog = legacy", release)
+        for forbidden in ("Ws57WoodlandPreview", "Ws66ChapterPreview", "Ws73VarietyPreview", "WordSearchGeneratorV5.generate"):
+            self.assertNotIn(forbidden, release)
         code = KOTLIN.read_text()
         for token in ("WordSearchGeneratorV5.generate(", "BookBoardDigest.sha256(",
             "BookPageSessionRules.puzzle(", "BookCatalog(listOf(book))",

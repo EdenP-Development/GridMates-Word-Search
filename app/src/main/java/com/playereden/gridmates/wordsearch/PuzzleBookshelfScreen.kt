@@ -1,5 +1,9 @@
 package com.playereden.gridmates.wordsearch
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import com.playereden.gridmates.wordsearch.core.WordTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -270,7 +274,9 @@ internal fun PuzzleBookDetailScreen(
     startedPageIds: Set<String> = emptySet(),
     bookmarkedPageIds: Set<String> = emptySet(),
     bookAlbum: BookAlbumProgress? = null,
-    onOpenAlbum: (() -> Unit)? = null
+    onOpenAlbum: (() -> Unit)? = null,
+    initialChapterId: String? = null,
+    onChapterChanged: (String) -> Unit = {}
 ) {
     val healthy = isBookStateReadable(catalog, progress)
     val book = catalog.book(bookId)
@@ -287,18 +293,32 @@ internal fun PuzzleBookDetailScreen(
     val chapters = if (healthy) book?.chapters.orEmpty() else emptyList()
     var chaptersOpen by rememberSaveable(bookId) { mutableStateOf(false) }
 
+    val scene = if (showPrototypeArt && fieldNotesArt && healthy && book != null &&
+        chapters.size > 1 && hasClothEdition(book.theme)) rememberBookScene(book.theme) else null
+    val journal = scene != null
+    var currentChapter by rememberSaveable(bookId) {
+        mutableStateOf(chapters.indexOfFirst { it.id == initialChapterId }.takeIf { it >= 0 }
+            ?: chapters.indexOfFirst { chapter -> chapter.pages.any { it.id == next?.id } }.coerceAtLeast(0))
+    }
+    val visibleChapter = currentChapter.coerceIn(0, chapters.lastIndex.coerceAtLeast(0))
+    fun turn(index: Int) {
+        val chapter = chapters.getOrNull(index) ?: return
+        currentChapter = index
+        onChapterChanged(chapter.id)
+        listState.requestScrollToItem(0)
+    }
     if (chaptersOpen && chapters.size > 1 && book != null) {
-        BookChapterPicker(book, completed, onDismiss = { chaptersOpen = false }) { chapterIndex ->
+        BookChapterPicker(book, completed, active = if (journal) visibleChapter else null, onDismiss = { chaptersOpen = false }) { chapterIndex ->
             chaptersOpen = false
             // Two list entries precede the first chapter: the cover and progress panel.
             val previous = chapters.take(chapterIndex).sumOf { 1 + it.pages.size }
-            listState.requestScrollToItem(2 + previous)
+            if (journal) turn(chapterIndex) else listState.requestScrollToItem(2 + previous)
         }
     }
 
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().then(if (journal) Modifier.boundJournal(book!!.theme) else Modifier)) {
         Ws15BackHeader(
-            title = "Your Library",
+            title = if (journal) book!!.title.removeSuffix(" · TEST BOOK") else "Your Library",
             onBack = onBack,
             backLabel = "Back to Your Library",
             titleMaxLines = 2,
@@ -311,13 +331,25 @@ internal fun PuzzleBookDetailScreen(
         )
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth().testTag("book-detail-list"),
+            modifier = Modifier.weight(1f).fillMaxWidth()
+                .then(if (journal) Modifier.pageTurn(bookId, visibleChapter) else Modifier)
+                .testTag("book-detail-list"),
             contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "book-heading") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (showPrototypeArt && book != null) {
+                    if (scene != null && book != null) {
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val height = when {
+                                largeText -> 104.dp
+                                chapters[visibleChapter].pages.size <= 2 -> minOf(maxWidth * .53f, 188.dp)
+                                else -> minOf(maxWidth * .40f, 142.dp)
+                            }
+                            BookWindow(book.theme, scene, Modifier.fillMaxWidth().height(height)
+                                .testTag("journal-window"), arched = false)
+                        }
+                    } else if (showPrototypeArt && book != null) {
                         // After picking a volume from a shelf it appears as a
                         // large, readable physical object, not a giant text card.
                         Row(
@@ -372,7 +404,28 @@ internal fun PuzzleBookDetailScreen(
                     }
                 }
             } else {
-                item(key = "book-progress") {
+                if (journal) {
+                    item(key = "journal-heading") {
+                        val chapter = chapters[visibleChapter]
+                        Column(Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ChapterTab(book.theme, visibleChapter + 1,
+                                chapter.pages.count { it.id in completed }, chapter.pages.size)
+                            Text(chapter.title.removeSuffix(" · TEST"),
+                                fontFamily = GridMatesStoryTypeface, color = Forest,
+                                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                            Text("${completed.size} of ${pages.size} pages completed",
+                                style = MaterialTheme.typography.bodyMedium, color = Muted)
+                            PaperProgress(completed.size, pages.size)
+                        }
+                        if (completed.size == pages.size) {
+                            BookArt(book.theme, BookArtKind.COMPLETION,
+                                Modifier.size(48.dp).testTag("book-volume-complete-" + book.id),
+                                fieldNotes = fieldNotesArt)
+                        }
+                    }
+                }
+                if (!journal) item(key = "book-progress") {
                     BookDetailCohesionPanel(showPrototypeArt,
                         Modifier.fillMaxWidth().testTag("book-detail-progress-panel")) {
                         Text(
@@ -416,7 +469,8 @@ internal fun PuzzleBookDetailScreen(
                     }
                 }
                 book.chapters.forEachIndexed { index, chapter ->
-                    item(key = "chapter:" + chapter.id) {
+                    if (journal && index != visibleChapter) return@forEachIndexed
+                    if (!journal) item(key = "chapter:" + chapter.id) {
                         Column(
                             Modifier.fillMaxWidth().padding(top = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -462,7 +516,17 @@ internal fun PuzzleBookDetailScreen(
                         val isCurrent = page.id == next?.id
                         val inProgress = !isComplete && page.id in startedPageIds
                         val action = if (inProgress) "Resume" else "Play"
-                        BookDetailCohesionPanel(showPrototypeArt,
+                        if (journal && onPlayPage != null) {
+                            val saved = !isComplete && (bookmark == page.id || page.id in bookmarkedPageIds)
+                            val verb = if (isComplete) "Review" else action
+                            JournalPageRow(book.theme, ordinal, page.boardSize.cells, page.challenge.label,
+                                verb, saved, isCurrent, largeText,
+                                Modifier.fillMaxWidth().testTag("book-detail-page-panel-" + page.id),
+                                onPlay = { onPlayPage(bookId, page.id) },
+                                onBookmark = if (isComplete || onBookmarkPage == null) null else {
+                                    { onBookmarkPage(bookId, page.id) }
+                                })
+                        } else BookDetailCohesionPanel(showPrototypeArt,
                             Modifier.fillMaxWidth().testTag("book-detail-page-panel-" + page.id)) {
                             Row(Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -588,6 +652,73 @@ internal fun PuzzleBookDetailScreen(
                         }
                     }
                 }
+                if (journal) item(key = "journal-actions") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (next != null && onPlayPage != null &&
+                            chapters[visibleChapter].pages.any { it.id == next.id }) {
+                            val number = pages.indexOf(next) + 1
+                            val label = if (next.id in startedPageIds) "Resume" else "Open"
+                            GridMatesIllustratedPill("$label page $number",
+                                { onPlayPage(bookId, next.id) },
+                                Modifier.fillMaxWidth().testTag("book-continue"))
+                        } else if (next == null) {
+                            Text("Book complete · You can revisit any page.", color = Forest)
+                        }
+                        if (bookAlbum != null && onOpenAlbum != null) BookAlbumLink(bookAlbum, onOpenAlbum)
+                    }
+                }
+            }
+        }
+        if (journal) {
+            androidx.compose.material3.HorizontalDivider(color = Gold.copy(alpha = .65f))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { turn(visibleChapter - 1) }, enabled = visibleChapter > 0,
+                    modifier = Modifier.homeTab().testTag("journal-prev")
+                        .semantics { contentDescription = "Previous chapter" }) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+                Text("Chapter ${visibleChapter + 1} of ${chapters.size}", color = Forest,
+                    modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                TextButton(onClick = { turn(visibleChapter + 1) }, enabled = visibleChapter < chapters.lastIndex,
+                    modifier = Modifier.homeTab().testTag("journal-next")
+                        .semantics { contentDescription = "Next chapter" }) { Text("›", style = MaterialTheme.typography.headlineMedium) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JournalPageRow(theme: WordTheme, number: Int, cells: Int, challenge: String, verb: String,
+    saved: Boolean, current: Boolean, largeText: Boolean, modifier: Modifier,
+    onPlay: () -> Unit, onBookmark: (() -> Unit)?) {
+    val description = "$verb page $number"
+    Column(modifier.background(if (current) Color(0xFFFFEBC2) else Color(0x88FFFDF3),
+        RoundedCornerShape(9.dp)).padding(horizontal = 8.dp)) {
+        val details: @Composable () -> Unit = {
+            Column {
+                Text("Page $number" + when {
+                    verb == "Review" -> " · Completed"
+                    verb == "Resume" -> " · In progress"
+                    current -> " · Next page"
+                    else -> ""
+                }, style = MaterialTheme.typography.titleMedium, fontFamily = GridMatesStoryTypeface,
+                    fontWeight = FontWeight.Bold, color = Forest)
+                Text("$cells×$cells · $challenge", color = Muted, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (largeText) details()
+        Row(Modifier.fillMaxWidth().heightIn(min = 67.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            if (verb == "Review") JournalSeal(theme, Modifier.size(41.dp)
+                .testTag("journal-complete-$number"))
+            if (!largeText) Column(Modifier.weight(1f)) { details() }
+            TextButton(onClick = onPlay, modifier = Modifier.heightIn(min = 48.dp)
+                .semantics { contentDescription = description }) { Text(verb, color = Forest) }
+            if (onBookmark != null) {
+                TextButton(onClick = onBookmark, enabled = !saved, contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.size(48.dp).semantics {
+                        contentDescription = if (saved) "Page $number bookmarked" else "Bookmark page $number"
+                    }) { JournalRibbon(saved) }
             }
         }
     }

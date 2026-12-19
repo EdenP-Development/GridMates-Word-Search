@@ -87,7 +87,10 @@ class StreamBookwideQualityContract(unittest.TestCase):
         self.assertEqual(129,len(set.union(*(old[n] for n in (3,4,6,7,8)))))
         self.assertEqual(163,len(set.union(*(new[n] for n in (3,4,6,7,8)))))
     def test_existing_books_and_QA_pipeline_reports_isolated(self):
-        self.assertIn("const val enabled = false", RELEASE.read_text())
+        self.assertIn("fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog", RELEASE.read_text())
+        self.assertNotIn("Ws57WoodlandPreview", RELEASE.read_text())
+        self.assertNotIn("Ws66ChapterPreview", RELEASE.read_text())
+        self.assertNotIn("Ws73VarietyPreview", RELEASE.read_text())
         self.assertIn('volume("woodland", "Woodland", WordTheme.WOODLAND, 171L)',
                       PILOT.read_text())
         code=KOTLIN.read_text()

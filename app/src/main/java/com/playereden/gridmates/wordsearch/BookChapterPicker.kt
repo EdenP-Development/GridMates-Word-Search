@@ -1,6 +1,8 @@
 package com.playereden.gridmates.wordsearch
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,7 @@ internal fun BookChaptersAction(onClick: () -> Unit) {
 internal fun BookChapterPicker(
     book: PuzzleBook,
     completedPages: Set<String>,
+    active: Int? = null,
     onDismiss: () -> Unit,
     onChapter: (Int) -> Unit
 ) {
@@ -67,6 +70,7 @@ internal fun BookChapterPicker(
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(10.dp))
+                    .background(if (index == active) Color(0xFFFFE8B5) else Color.Transparent)
                     .clickable(role = Role.Button) { onChapter(index) }
                     .testTag("book-chapter-jump-" + chapter.id)
                     .padding(horizontal = 10.dp, vertical = 9.dp),
@@ -75,7 +79,7 @@ internal fun BookChapterPicker(
             ) {
                 Text(
                     (index + 1).toString(),
-                    style = MaterialTheme.typography.titleSmall, color = Gold
+                    style = MaterialTheme.typography.titleSmall, color = book.theme.cloth
                 )
                 Column(
                     Modifier.weight(1f),
@@ -90,6 +94,9 @@ internal fun BookChapterPicker(
                         style = MaterialTheme.typography.labelMedium, color = Muted
                     )
                 }
+                if (active != null && done == chapter.pages.size) {
+                    JournalSeal(book.theme, Modifier.size(38.dp))
+                } else if (index == active) JournalRibbon(true)
             }
             if (index < book.chapters.lastIndex) {
                 HorizontalDivider(

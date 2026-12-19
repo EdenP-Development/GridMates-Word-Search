@@ -1,6 +1,10 @@
 package com.playereden.gridmates.wordsearch
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -15,13 +19,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -40,6 +49,7 @@ import com.playereden.gridmates.wordsearch.core.PuzzleBoardSize
 import com.playereden.gridmates.wordsearch.core.PuzzleBook
 import com.playereden.gridmates.wordsearch.core.PuzzleChallenge
 import com.playereden.gridmates.wordsearch.core.WordTheme
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -90,6 +100,10 @@ class QaActualBookcaseAndroidTest {
                 }
             }
         }
+        compose.onNodeWithTag("illustrated-cabinet").assertIsDisplayed()
+        for (theme in listOf("woodland", "space", "garden")) {
+            compose.onNodeWithTag("bound-spine-$theme", useUnmergedTree = true).assertIsDisplayed()
+        }
         val title = compose.onNodeWithText("Your Library").assertIsDisplayed()
         val textLayouts = mutableListOf<TextLayoutResult>()
         title.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(textLayouts) }
@@ -107,7 +121,8 @@ class QaActualBookcaseAndroidTest {
             assertTrue(spine.fetchSemanticsNode().boundsInRoot.top > titleBottom)
         }
         compose.onNodeWithTag("ws16at-movable-shelf-1").assertIsDisplayed()
-        compose.onNodeWithTag("ws35-binding-blank-1-2")
+        captureLibrary("bookcase-large-type.png")
+        compose.onNodeWithTag("ws35-binding-blank-1-2", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
         compose.onNodeWithTag("ws16bk-bookcase-pager").assertDoesNotExist()
         compose.onNodeWithTag("ws16bh-spine-" + garden.id).performClick()
@@ -116,10 +131,239 @@ class QaActualBookcaseAndroidTest {
         compose.runOnIdle { assertEquals(garden.id, selected) }
     }
 
+    @Test fun sparseCatalogUsesDecorativeBindingsAndKeepsBookLocations() {
+        var visibleCatalog by mutableStateOf(BookCatalog(listOf(woodland)))
+        var openedBookId: String? = null
+        compose.setContent {
+            GridMatesTheme {
+                PuzzleBookshelfScreen(
+                    catalog = visibleCatalog,
+                    progress = BookLibraryProgress(),
+                    onBack = {},
+                    onOpenBook = { openedBookId = it },
+                    showPrototypeArt = true,
+                    fieldNotesArt = true
+                )
+            }
+        }
+
+        val woodlandSpine = compose.onNodeWithTag("ws16bh-spine-" + woodland.id).assertIsDisplayed()
+        val woodlandCenter = woodlandSpine.fetchSemanticsNode().boundsInRoot.center.x
+        val gardenSlot = compose.onNodeWithTag("ws35-binding-blank-0-1", useUnmergedTree = true)
+            .assertIsDisplayed().assertHasNoClickAction()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        val gardenCenter = gardenSlot.fetchSemanticsNode().boundsInRoot.center.x
+        compose.onNodeWithTag("ws35-binding-blank-1-0", useUnmergedTree = true).assertIsDisplayed().assertHasNoClickAction()
+        compose.onNodeWithTag("ws16bk-bookcase-pager").assertDoesNotExist()
+        captureLibrary("bookcase-one-volume.png")
+        // A physical center tap hits the middle binding. Exercise the
+        // accessible group action independently of the three touch targets.
+        compose.onNodeWithTag("future-bindings-0")
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("Coming Soon").assertIsDisplayed()
+        compose.onNodeWithTag("library-view-pages").assertDoesNotExist()
+        captureLibrary("bookcase-blank.png")
+        compose.onNodeWithTag("blank-cover-auburn").assertIsDisplayed()
+        compose.onNodeWithText("Return to Library").performClick()
+        // The lower shelf is empty even on a three-slot phone.
+        listOf("auburn", "slate", "tobacco").forEachIndexed { index, finish ->
+            compose.onNodeWithTag("ws35-binding-blank-1-$index", useUnmergedTree = true)
+                .performTouchInput { click() }
+            compose.onNodeWithTag("blank-cover-$finish").assertIsDisplayed()
+            compose.onNodeWithText("Return to Library").performClick()
+        }
+        compose.onNodeWithTag("future-volume").assertDoesNotExist()
+        compose.runOnIdle { assertTrue(openedBookId == null) }
+
+        compose.runOnIdle { visibleCatalog = BookCatalog(listOf(woodland, garden)) }
+        gardenSlot.assertDoesNotExist()
+        val gardenSpine = compose.onNodeWithTag("ws16bh-spine-" + garden.id).assertIsDisplayed()
+        assertEquals(gardenCenter, gardenSpine.fetchSemanticsNode().boundsInRoot.center.x, 1f)
+        assertEquals(woodlandCenter, woodlandSpine.fetchSemanticsNode().boundsInRoot.center.x, 1f)
+        compose.onNodeWithTag("ws35-binding-blank-0-2", useUnmergedTree = true).assertIsDisplayed().assertHasNoClickAction()
+        captureLibrary("bookcase-two-volumes.png")
+
+        compose.runOnIdle { visibleCatalog = catalog }
+        captureLibrary("bookcase-three-volumes.png")
+        compose.onNodeWithTag("ws16bh-spine-" + garden.id).performClick()
+        compose.onNodeWithText("Garden").assertIsDisplayed()
+        compose.onNodeWithTag("library-view-pages").performClick()
+        compose.runOnIdle { assertEquals(garden.id, openedBookId) }
+
+        val originals = BookQaPilot.catalog()
+        val realGarden = originals.books.single { it.theme == WordTheme.GARDEN }
+        compose.runOnIdle { visibleCatalog = originals }
+        compose.onNodeWithTag("ws16bh-spine-" + realGarden.id).performClick()
+        compose.onNodeWithTag("library-pulled-cover-" + realGarden.id).assertIsDisplayed()
+        captureLibrary("bookcase-garden.png")
+        compose.onNodeWithText("Back to shelf").performClick()
+        compose.onNodeWithTag("ws16bh-spine-" + realGarden.id).assertIsDisplayed()
+        val realSpace = originals.books.single { it.theme == WordTheme.SPACE }
+        compose.onNodeWithTag("ws16bh-spine-" + realSpace.id).performClick()
+        compose.onNodeWithTag("library-pulled-cover-" + realSpace.id).assertIsDisplayed()
+        captureLibrary("bookcase-space.png")
+        compose.onNodeWithText("Back to shelf").performClick()
+        compose.onNodeWithTag("ws16bh-spine-" + realSpace.id).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(garden.id, openedBookId) }
+    }
+
+    @Test fun shortCabinetPacksSpines() {
+        var selected: String? = null
+        compose.setContent {
+            GridMatesTheme {
+                Box(Modifier.width(320.dp).height(600.dp)) {
+                    WS16ATModularLibraryScene(books = catalog.books, onBack = {},
+                        onBookSelected = { selected = it }, onPreviousArt = null, packedCatalog = true)
+                }
+            }
+        }
+        val left = compose.onNodeWithTag("ws16bh-spine-" + space.id).assertIsDisplayed()
+        val right = compose.onNodeWithTag("ws16bh-spine-" + garden.id).assertIsDisplayed()
+        val a = left.fetchSemanticsNode().boundsInRoot
+        val b = right.fetchSemanticsNode().boundsInRoot
+        assertTrue(kotlin.math.abs(a.right - b.left) < 2f && a.bottom == b.bottom)
+        val frame = compose.onNodeWithTag("illustrated-cabinet").fetchSemanticsNode().boundsInRoot
+        val bay = compose.onNodeWithTag("ws16at-movable-shelf-0").fetchSemanticsNode().boundsInRoot
+        val row = compose.onNodeWithTag("ws35-binding-shelf-0").fetchSemanticsNode().boundsInRoot
+        assertEquals(frame.width * .8f, bay.width, 2f)
+        assertTrue(row.width >= bay.width * .95f && row.width <= bay.width)
+        compose.onNodeWithTag("ws35-binding-blank-0-3", useUnmergedTree = true).assertIsDisplayed()
+        captureLibrary("bookcase-short.png")
+        right.performClick()
+        compose.runOnIdle { assertEquals(garden.id, selected) }
+    }
+
+    @Test fun originalEditionEvidence() {
+        val original = BookQaPilot.catalog()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val seen = mutableSetOf<String>()
+        context.openFileOutput("original-books.tsv", 0).bufferedWriter().use { out ->
+            out.write("book\tchapter\tpage\tsize\tchallenge\tseed\tversion\tdigest\tpuzzle\trows\tpaths\n")
+            for (book in original.books) {
+                assertEquals(21, original.pages(book.id).size)
+                for (chapter in book.chapters) for (page in chapter.pages) {
+                    val puzzle = com.playereden.gridmates.wordsearch.core.BookPageSessionRules
+                        .puzzle(original, book.id, page.id)
+                    assertTrue(original.matchesPublishedPuzzle(book.id, page.id, puzzle))
+                    assertTrue(seen.add(puzzle.id))
+                    val paths = puzzle.targets.joinToString(";") { target ->
+                        target.word + ":" + target.positions.joinToString(",") {
+                            (it.row * puzzle.size + it.col).toString()
+                        }
+                    }
+                    out.write(listOf(book.id, chapter.title, page.id, puzzle.size, page.challenge,
+                        page.seed, page.generatorVersion, page.boardSha256, puzzle.id,
+                        puzzle.rows.joinToString("/"), paths).joinToString("\t") + "\n")
+                }
+            }
+        }
+        assertEquals(63, seen.size)
+    }
+
+    @Test fun woodlandJournalKeepsChapterAndSessionAcrossBack() {
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val original = BookQaPilot.catalog()
+        val book = original.books.single { it.theme == WordTheme.WOODLAND }
+        val second = book.chapters[1]
+        val page = second.pages.first()
+        val ordinal = original.pages(book.id).indexOf(page) + 1
+        val sessionName = "journal-test-${System.nanoTime()}.dat"
+        val progressName = "progress-test-${System.nanoTime()}.dat"
+        try {
+            val sessions = BookPageSessionStore(ctx, original, sessionName)
+            val progress = BookLibraryStore(ctx, original, progressName)
+            compose.setContent {
+                GridMatesTheme {
+                    BookLibraryFlow(original, progress, sessions, "classic",
+                        onExit = {}, showPrototypeArt = true,
+                        safeContentPadding = WindowInsets.safeDrawing.asPaddingValues())
+                }
+            }
+            val spine = compose.onNodeWithTag("ws16bh-spine-" + book.id)
+            spine.assertIsDisplayed().performClick()
+            compose.onNodeWithTag("library-pulled-cover-" + book.id).assertIsDisplayed()
+            captureLibrary("bookcase-woodland.png")
+            compose.onNodeWithTag("library-view-pages").performClick()
+            compose.onNodeWithTag("journal-window").assertIsDisplayed()
+            compose.onNodeWithTag("journal-prev").assertIsNotEnabled()
+            captureLibrary("bookcase-journal.png")
+            compose.onNodeWithTag("book-chapters").performClick()
+            compose.onNodeWithTag("book-chapter-picker").assertIsDisplayed()
+            captureLibrary("bookcase-contents.png")
+            compose.onNodeWithTag("book-chapter-jump-" + second.id).performClick()
+            compose.onNodeWithTag("journal-prev").assertIsEnabled().performClick()
+            compose.onNodeWithTag("journal-prev").assertIsNotEnabled()
+            compose.onNodeWithTag("journal-next").performClick()
+            compose.onNodeWithTag("journal-prev").assertIsEnabled()
+            compose.onNodeWithContentDescription("Bookmark page $ordinal").performClick()
+            compose.runOnIdle { assertEquals(page.id, progress.progress.volumes[book.id]?.bookmarkedPageId) }
+            compose.onNodeWithContentDescription("Play page $ordinal").performClick()
+            compose.onNodeWithTag("ws14k-back-to-book").performClick()
+            compose.onNodeWithContentDescription("Resume page $ordinal").assertIsDisplayed()
+            captureLibrary("bookcase-bookmark.png")
+            compose.onNodeWithContentDescription("Resume page $ordinal").performClick()
+            compose.onNodeWithTag("ws14k-back-to-book").performClick()
+            compose.onNodeWithTag("journal-prev").assertIsEnabled()
+            compose.runOnIdle {
+                assertTrue(BookPageSessionStore(ctx, original, sessionName).session(book.id, page.id) != null)
+                assertEquals(1, sessions.journal.sessions.size)
+            }
+            // Exercise recovery of a solved session through the normal book route.
+            val puzzle = com.playereden.gridmates.wordsearch.core.BookPageSessionRules
+                .puzzle(original, book.id, page.id)
+            compose.runOnIdle {
+                for (target in puzzle.targets) {
+                    val result = sessions.claim(book.id, page.id, target.positions.first(), target.positions.last())
+                    assertEquals(com.playereden.gridmates.wordsearch.core.ClaimStatus.FOUND, result.status)
+                }
+            }
+            compose.onNodeWithContentDescription("Resume page $ordinal").performClick()
+            compose.onNodeWithTag("journal-result-seal").assertIsDisplayed()
+            captureLibrary("bookcase-complete.png")
+            compose.onNodeWithTag("ws14k-back-to-book").performClick()
+            compose.onNodeWithTag("journal-complete-$ordinal").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Review page $ordinal").assertIsDisplayed()
+            compose.runOnIdle {
+                val reopened = BookLibraryStore(ctx, original, progressName)
+                assertEquals(setOf(page.id), reopened.progress.volumes[book.id]?.completedPageIds)
+            }
+            compose.onNodeWithTag("ws15-back").performClick()
+            spine.assertIsDisplayed()
+            for (other in original.books.filter { it.theme != WordTheme.WOODLAND }) {
+                compose.onNodeWithTag("ws16bh-spine-" + other.id).performClick()
+                compose.onNodeWithTag("library-view-pages").performClick()
+                compose.onNodeWithTag("journal-window").assertIsDisplayed()
+                captureLibrary("bookcase-journal-" + other.theme.name.lowercase() + ".png")
+                compose.onNodeWithTag("ws15-back").performClick()
+            }
+        } finally {
+            for (name in listOf(sessionName, progressName)) {
+                for (suffix in listOf("", ".bak", ".new")) java.io.File(ctx.filesDir, name + suffix).delete()
+            }
+        }
+    }
+
+    private fun captureLibrary(name: String) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.waitForIdle()
+        // Capture the composited display, including modal windows, without forcing a redraw.
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.waitForIdle(150, 5000)
+        val bitmap = checkNotNull(automation.takeScreenshot())
+        try {
+            context.openFileOutput(name, 0).use {
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
     @Test fun newBooksReplacePlaceholdersInShelfOrder() {
         var books by mutableStateOf(catalog.books)
         val fourth = fixture(WordTheme.WOODLAND, "fourth", 'd')
         val fifth = fixture(WordTheme.SPACE, "fifth", 'e')
+        val sixth = fixture(WordTheme.GARDEN, "sixth", 'f')
         compose.setContent {
             GridMatesTheme {
                 Box(Modifier.width(393.dp).height(730.dp)) {
@@ -135,11 +379,14 @@ class QaActualBookcaseAndroidTest {
                 hasAnyAncestor(hasTestTag("ws16at-movable-shelf-$shelf"))
         )
         val originalCenters = catalog.books.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x }
-        val fourthSlot = compose.onNodeWithTag("ws35-binding-blank-0-3")
+        val fourthSlot = compose.onNodeWithTag("ws35-binding-blank-0-3", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
-        val fifthSlot = compose.onNodeWithTag("ws35-binding-blank-1-0")
+        val fifthSlot = compose.onNodeWithTag("ws35-binding-blank-0-4", useUnmergedTree = true)
+            .assertIsDisplayed().assertHasNoClickAction()
+        val sixthSlot = compose.onNodeWithTag("ws35-binding-blank-1-0", useUnmergedTree = true)
             .assertIsDisplayed().assertHasNoClickAction()
         val fourthCenter = fourthSlot.fetchSemanticsNode().boundsInRoot.center.x
+        val sixthCenter = sixthSlot.fetchSemanticsNode().boundsInRoot.center.x
         val fifthCenter = fifthSlot.fetchSemanticsNode().boundsInRoot.center.x
 
         compose.runOnIdle { books = books + fourth }
@@ -149,13 +396,16 @@ class QaActualBookcaseAndroidTest {
 
         compose.runOnIdle { books = books + fifth }
         fifthSlot.assertDoesNotExist()
-        assertEquals(fifthCenter, spine(fifth, 1).fetchSemanticsNode().boundsInRoot.center.x, 1f)
+        assertEquals(fifthCenter, spine(fifth, 0).fetchSemanticsNode().boundsInRoot.center.x, 1f)
+        compose.runOnIdle { books = books + sixth }
+        sixthSlot.assertDoesNotExist()
+        assertEquals(sixthCenter, spine(sixth, 1).fetchSemanticsNode().boundsInRoot.center.x, 1f)
         assertEquals(originalCenters,
             catalog.books.map { spine(it, 0).fetchSemanticsNode().boundsInRoot.center.x })
     }
 
     @Test fun packedCaseSwipesToMorePlayableBooks() {
-        val many = List(9) { i -> woodland.copy(id = "test-volume-$i", volume = i + 1) }
+        val many = List(11) { i -> woodland.copy(id = "test-volume-$i", volume = i + 1) }
         var selected: String? = null
         compose.setContent {
             GridMatesTheme {
@@ -171,8 +421,10 @@ class QaActualBookcaseAndroidTest {
             }
         }
         compose.onNodeWithTag("ws16at-prev").assertIsNotEnabled()
+        captureLibrary("bookcase-full.png")
         compose.onNodeWithTag("ws16at-bookcase-pages").performTouchInput { swipeLeft() }
         compose.onNodeWithTag("ws16at-page-1").assertIsDisplayed()
+        captureLibrary("bookcase-overflow.png")
         compose.onNodeWithTag("ws16at-next").assertIsNotEnabled()
         compose.onNodeWithTag("ws16bh-spine-" + many.last().id)
             .assertIsDisplayed().performClick()

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.playereden.gridmates.wordsearch.core.BoardFontCollection
 import com.playereden.gridmates.wordsearch.core.BookCatalog
+import com.playereden.gridmates.wordsearch.core.BookJournalTransfer
 import com.playereden.gridmates.wordsearch.core.BookPageSessionCodec
 import com.playereden.gridmates.wordsearch.core.BookProgressCodec
 import com.playereden.gridmates.wordsearch.core.SoloProfile
@@ -47,7 +48,9 @@ internal class GameBackupManager(
     private val solo: SoloStore,
     private val books: () -> BookBackupStores?,
     journalName: String = "gridmates_wordsearch_restore_v1.json",
-    private val allowRestoreWithoutCatalog: Boolean = false
+    private val allowRestoreWithoutCatalog: Boolean = false,
+    private val bookJournalTransfer: BookJournalTransfer? = null,
+    private val editionMigration: Boolean = false
 ) {
     private val journal: AtomicFile
     var needsRecovery by mutableStateOf(false)
@@ -113,11 +116,52 @@ internal class GameBackupManager(
                 portableRestoreJournal = encodeEnvelope(data))
         }
         requireNotNull(library) { "These books are unavailable in this build" }
-        val decodedProgress = BookProgressCodec.decode(library.catalog, progress)
-        val decodedSessions = BookPageSessionCodec.decode(library.catalog, sessions)
-        return GameBackupPreview(raw, profile, progress, sessions,
-            decodedProgress.volumes.values.sumOf { it.completedPageIds.size },
-            decodedSessions.sessions.size, font)
+        fun readBookSave(restored: SoloProfile, bookProgress: ByteArray, bookSessions: ByteArray): GameBackupPreview {
+            val decodedProgress = BookProgressCodec.decode(library.catalog, bookProgress)
+            val decodedSessions = BookPageSessionCodec.decode(library.catalog, bookSessions)
+            return GameBackupPreview(raw, restored, bookProgress, bookSessions,
+                decodedProgress.volumes.values.sumOf { it.completedPageIds.size },
+                decodedSessions.sessions.size, font)
+        }
+        if (editionMigration) {
+            val mapped = requireNotNull(bookJournalTransfer).transfer(profile, progress, sessions)
+            return readBookSave(mapped.profile, mapped.progress, mapped.sessions)
+        }
+        return try {
+            readBookSave(profile, progress, sessions)
+        } catch (invalid: IllegalArgumentException) {
+            val transfer = bookJournalTransfer ?: throw invalid
+            val mapped = transfer.transfer(profile, progress, sessions)
+            readBookSave(mapped.profile, mapped.progress, mapped.sessions)
+        }
+    }
+
+    /** Local edition upgrade only. The permanent committed marker prevents replay. */
+    fun migrateEdition(readLegacy: () -> Pair<ByteArray, ByteArray>?, destinationExists: () -> Boolean): Boolean {
+        check(editionMigration)
+        if (journal.baseFile.exists() || File(journal.baseFile.path + ".bak").exists()) return retryRestore()
+        return try {
+            val legacy = readLegacy()
+            if (legacy == null) {
+                check(writeJournal(COMMITTED))
+                needsRecovery = false
+                true
+            } else {
+                check(!destinationExists()) { "Public journals already exist without a migration receipt" }
+                val payload = JSONObject().put("solo", JSONObject(solo.exportBackup()))
+                    .put("boardFont", solo.effectiveBoardFontId)
+                    .put("books", JSONObject()
+                        .put("progress", Base64.getEncoder().encodeToString(legacy.first))
+                        .put("sessions", Base64.getEncoder().encodeToString(legacy.second)))
+                needsRecovery = false
+                check(restoreBackup(encodeEnvelope(payload)))
+                true
+            }
+        } catch (_: Exception) {
+            needsRecovery = true
+            message = "The Woodland upgrade could not finish. Your earlier journals are kept. Retry after checking device storage."
+            false
+        }
     }
 
     /** Called only by the player's confirmation button. Revalidate the raw file. */
@@ -150,7 +194,7 @@ internal class GameBackupManager(
             val raw = BackupDocumentReader.readUtf8(journal.openRead())
             if (raw == COMMITTED) {
                 needsRecovery = false
-                runCatching { journal.delete() }
+                if (!editionMigration) runCatching { journal.delete() }
                 true
             } else {
                 needsRecovery = true
@@ -179,7 +223,7 @@ internal class GameBackupManager(
         needsRecovery = false
         message = "Backup restored. Your saved progress is ready."
         // A durable COMMITTED marker makes cleanup optional for correctness.
-        runCatching { journal.delete() }
+        if (!editionMigration) runCatching { journal.delete() }
         return true
     }
 

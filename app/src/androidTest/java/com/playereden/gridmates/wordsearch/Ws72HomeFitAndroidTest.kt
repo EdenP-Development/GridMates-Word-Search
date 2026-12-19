@@ -1,16 +1,20 @@
 package com.playereden.gridmates.wordsearch
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.swipe
+import com.playereden.gridmates.wordsearch.core.BookPageSessionRules
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -32,6 +36,101 @@ class Ws72HomeFitAndroidTest {
     private val scroll get() = compose.onNodeWithTag("home-mode-scroll")
     private val daily get() = compose.onNodeWithTag("ws16-action-daily")
     private val together get() = compose.onNodeWithTag("ws16-action-together")
+
+    @Test fun originalBooksShareOneHomePager() {
+        android.util.Log.i("HomePager", "Activity launched, accelerated=" +
+            compose.activity.window.decorView.isHardwareAccelerated)
+        compose.waitUntil(timeoutMillis = 30_000) {
+            compose.onAllNodes(hasTestTag("ws16-selected-book")).fetchSemanticsNodes().isNotEmpty()
+        }
+        android.util.Log.i("HomePager", "Book visible")
+        val next = compose.onNodeWithTag("ws16-carousel-next")
+        val previous = compose.onNodeWithTag("ws16-carousel-prev")
+        val title = compose.onNodeWithTag("ws16-selected-book")
+        title.assertTextContains("Woodland", substring = true)
+        android.util.Log.i("HomePager", "Woodland loaded")
+        next.assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        title.assertTextContains("Space", substring = true)
+        next.performClick()
+        compose.waitForIdle()
+        title.assertTextContains("Garden", substring = true)
+        android.util.Log.i("HomePager", "Garden reached")
+        repeat(2) {
+            previous.performClick()
+            compose.waitForIdle()
+        }
+        title.assertTextContains("Woodland", substring = true)
+        android.util.Log.i("HomePager", "Returned to Woodland")
+        recordLayout("original-books")
+        android.util.Log.i("HomePager", "Captured Home")
+        val viewport = scroll.getUnclippedBoundsInRoot()
+        for (tag in listOf("home-open-book", "ws16-full-shelf", "ws16d-home-collection",
+            "ws16-resume-solo", "ws16-action-daily", "ws16-action-together", "ws39-quick-play")) {
+            val bounds = compose.onNodeWithTag(tag).assertHasClickAction().getUnclippedBoundsInRoot()
+            assertTrue("$tag outside the initial viewport", bounds.top >= viewport.top &&
+                bounds.bottom <= viewport.bottom)
+        }
+        compose.onNodeWithText("0 of 45 pages complete").assertIsDisplayed()
+        val runtime = QaBookshelfRuntime.installed(context)
+        val woodland = runtime.shelf.catalog.books.single {
+            it.theme == com.playereden.gridmates.wordsearch.core.WordTheme.WOODLAND
+        }
+        compose.onNodeWithTag("home-open-book").performClick()
+        compose.waitForIdle()
+        // Only the disposable offline runner opts into advancing the QA save.
+        val solve = java.io.File(context.filesDir, "ws12-disposable-emulator").delete()
+        val done = if (solve) 1 else 0
+        if (solve) {
+            val page = runtime.shelf.catalog.pages(woodland.id).first()
+            val owner = requireNotNull(runtime.shelf.ownerOf(page.id))
+            val board = BookPageSessionRules.puzzle(runtime.catalog, owner, page.id)
+            for (word in board.targets) {
+                val start = word.positions.first()
+                val end = word.positions.last()
+                compose.onNodeWithTag("word-grid-touch-area").performTouchInput {
+                    val dx = width.toFloat() / board.size
+                    val dy = height.toFloat() / board.size
+                    swipe(Offset((start.col + .5f) * dx, (start.row + .5f) * dy),
+                        Offset((end.col + .5f) * dx, (end.row + .5f) * dy), durationMillis = 400L)
+                }
+                compose.waitForIdle()
+            }
+            compose.onNodeWithText("1 of 45 pages completed").assertIsDisplayed()
+            capture("result")
+            val saved = requireNotNull(QaBookshelfRuntime.installed(context).progressStore)
+            assertTrue(page.id in saved.progress.volumes[owner]?.completedPageIds.orEmpty())
+        }
+        compose.onNodeWithContentDescription("Back to Home").performClick()
+        compose.waitForIdle()
+        title.assertTextContains("Woodland", substring = true)
+        compose.onNodeWithText("$done of 45 pages complete").assertIsDisplayed()
+        capture("returned")
+        compose.onNodeWithTag("ws16-profile").performClick()
+        compose.onNodeWithTag("ws16c-profile-summary").assertIsDisplayed()
+        if (solve) {
+            compose.onNodeWithTag("ws16bu-profile-completed").assertTextContains("1 puzzle completed")
+            compose.onNodeWithTag("ws16bu-profile-words").assertTextContains("12 words found")
+        }
+        capture("profile")
+        compose.onNodeWithTag("ws16c-profile-collection").performScrollTo().performClick()
+        compose.onNodeWithTag("ws16bu-edit-profile-name").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        capture("portraits")
+        for (tab in listOf("fonts", "achievements", "albums")) {
+            compose.onNodeWithTag("ws25-collection-tab-$tab").performClick()
+            capture(tab)
+        }
+        compose.onNodeWithContentDescription("Back to Profile").performClick()
+        compose.onNodeWithContentDescription("Back to Home").performClick()
+        compose.onNodeWithTag("ws16-full-shelf").performClick()
+        compose.onNodeWithTag("ws16bh-spine-" + woodland.id).performClick()
+        compose.onNodeWithText("$done of 45 pages completed", substring = true).assertIsDisplayed()
+        capture("preview")
+        compose.onNodeWithTag("library-view-pages").performClick()
+        compose.onNodeWithText("$done of 45 pages completed").assertIsDisplayed()
+        capture("journal")
+    }
 
     @Test fun captureV114Home() {
         checkDisplay(360, 1f)
@@ -97,7 +196,16 @@ class Ws72HomeFitAndroidTest {
             it.write("dailyHeightDp=${daily.getUnclippedBoundsInRoot().height.value}\n")
             it.write("togetherHeightDp=${together.getUnclippedBoundsInRoot().height.value}\n")
         }
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        capture(name)
+    }
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+        // Compose semantics can precede the hardware compositor and dialog dismissal.
+        automation.waitForIdle(500, 5000)
+        android.os.SystemClock.sleep(400)
+        val bitmap = checkNotNull(automation.takeScreenshot())
         try {
             context.openFileOutput("ws72-$name.png", 0).use {
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
