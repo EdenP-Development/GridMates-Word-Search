@@ -108,6 +108,10 @@ class Ws72HomeFitAndroidTest {
         capture("returned")
         compose.onNodeWithTag("ws16-profile").performClick()
         compose.onNodeWithTag("ws16c-profile-summary").assertIsDisplayed()
+        if (solve) {
+            compose.onNodeWithTag("ws16bu-profile-completed").assertTextContains("1 puzzle completed")
+            compose.onNodeWithTag("ws16bu-profile-words").assertTextContains("12 words found")
+        }
         capture("profile")
         compose.onNodeWithTag("ws16c-profile-collection").performScrollTo().performClick()
         compose.onNodeWithTag("ws16bu-edit-profile-name").assertIsDisplayed().performClick()

@@ -84,10 +84,12 @@ internal fun Ws16CProfileHub(
                 Text((portrait?.label ?: "Owl") + " companion", color = Muted,
                     style = MaterialTheme.typography.bodyMedium)
                 // Two stable metric lines avoid orphaning "found" on small phones.
-                Text("${profile.allCompletions} puzzles completed", color = Ink,
+                Text(if (profile.allCompletions.toLong() == 1L) "1 puzzle completed"
+                    else "${profile.allCompletions} puzzles completed", color = Ink,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("ws16bu-profile-completed"))
-                Text("${profile.allWords} words found", color = Ink,
+                Text(if (profile.allWords.toLong() == 1L) "1 word found"
+                    else "${profile.allWords} words found", color = Ink,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.testTag("ws16bu-profile-words"))
             }
