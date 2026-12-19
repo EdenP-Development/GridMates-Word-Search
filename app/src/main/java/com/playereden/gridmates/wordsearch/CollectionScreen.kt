@@ -461,6 +461,8 @@ internal fun CollectionScreen(
                         }
                     }
                     PaperProgress(portraits.count { it.unlocked }, portraits.size)
+                    Text("Earn portraits and fonts by finishing puzzles. Everything is free.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
