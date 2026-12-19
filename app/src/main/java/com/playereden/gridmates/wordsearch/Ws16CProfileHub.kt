@@ -67,10 +67,13 @@ internal fun Ws16CProfileHub(
         onBack = onHome,
         backLabel = "Back to Home"
     )
-    Column(Modifier.fillMaxWidth().testTag("ws16c-profile-summary")) {
+    GridMatesIllustratedFrame(
+        modifier = Modifier.fillMaxWidth().testTag("ws16c-profile-summary"),
+        variant = GridMatesFrameVariant.FEATURE
+    ) {
         Column(Modifier.fillMaxWidth().testTag("ws28-profile-layout"),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().testTag("ws28-profile-identity-row"),
+            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp).testTag("ws28-profile-identity-row"),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             CompanionPlate(portrait?.id ?: "woodland_owl", portrait?.label ?: "Owl")
@@ -92,7 +95,7 @@ internal fun Ws16CProfileHub(
         // The existing local portrait and achievement progression becomes
         // visible in the dossier without copying or changing saved data.
         Column(Modifier.fillMaxWidth()
-            .padding(bottom = 2.dp)
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
             .testTag("ws28-profile-progress-section"),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(),
