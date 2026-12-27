@@ -132,6 +132,86 @@ class Ws72HomeFitAndroidTest {
         capture("journal")
     }
 
+    /** Real compact-phone font scale on the existing offline Home journey emulator.
+     * Navigate earned collections without equipping, editing or solving again. */
+    @Test fun profileAndAlbumsRemainReachableAt200PercentText() {
+        checkDisplay(320, 2f)
+        compose.waitForIdle()
+        val beforeStore = SoloStore(context)
+        val beforeProfile = beforeStore.profile
+        val beforeFont = beforeStore.selectedBoardFontId
+        val runtime = QaBookshelfRuntime.installed(context)
+        val beforeBooks = requireNotNull(runtime.progressStore).progress
+        val albums = BookQaPilot.bookAlbums(runtime.catalog, runtime.shelf,
+            beforeBooks, beforeProfile.bookAwards)
+        assertEquals(setOf(com.playereden.gridmates.wordsearch.core.WordTheme.WOODLAND,
+            com.playereden.gridmates.wordsearch.core.WordTheme.GARDEN,
+            com.playereden.gridmates.wordsearch.core.WordTheme.SPACE),
+            albums.values.map { it.theme }.toSet())
+
+        compose.onNodeWithTag("ws16-profile").assertIsDisplayed().performClick()
+        val identity = compose.onNodeWithTag("ws28-profile-identity-row")
+        val progress = compose.onNodeWithTag("ws28-profile-progress-section")
+        val summary = compose.onNodeWithTag("ws16c-profile-summary").getUnclippedBoundsInRoot()
+        assertTrue(identity.getUnclippedBoundsInRoot().bottom <=
+            progress.getUnclippedBoundsInRoot().top + 1.dp)
+        assertTrue(progress.getUnclippedBoundsInRoot().bottom <= summary.bottom + 1.dp)
+        compose.onNodeWithTag("ws16bu-profile-completed").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("ws16bu-profile-words").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("ws26-profile-collection-progress").performScrollTo().assertIsDisplayed()
+        capture("large-profile")
+        for (tag in listOf("ws16c-profile-my-puzzles", "ws16c-profile-records")) {
+            compose.onNodeWithTag(tag).performScrollTo().assertHasClickAction().assertIsDisplayed()
+        }
+        compose.onNodeWithTag("ws16c-profile-collection")
+            .performScrollTo().assertIsDisplayed().performClick()
+
+        for (tab in listOf("portraits", "fonts", "achievements", "albums")) {
+            val node = compose.onNodeWithTag("ws25-collection-tab-$tab")
+            node.assertHasClickAction().assertIsDisplayed()
+            assertTrue("$tab target is too short",
+                node.getUnclippedBoundsInRoot().height >= 48.dp)
+        }
+        compose.onNodeWithTag("ws16bu-edit-profile-name").performScrollTo().performClick()
+        compose.onNodeWithText("Cancel").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("portraits-next").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Page 2 of", substring = true).performScrollTo().assertIsDisplayed()
+        capture("large-portraits")
+        compose.onNodeWithTag("ws25-collection-tab-fonts").performClick()
+        compose.onNodeWithTag("ws16bv-font-license-atkinson").performScrollTo().assertIsDisplayed()
+        capture("large-fonts")
+        compose.onNodeWithTag("ws25-collection-tab-achievements").performClick()
+        compose.onNodeWithTag("achievements-next").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Page 2 of", substring = true).performScrollTo().assertIsDisplayed()
+        capture("large-achievements")
+
+        compose.onNodeWithTag("ws25-collection-tab-albums").performClick()
+        capture("large-albums")
+        for ((id, album) in albums) {
+            compose.onNodeWithTag("book-album-link-$id")
+                .performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithText("${album.earnedCount} of ${album.stamps.size} stamps earned")
+                .performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("book-stamp-${album.stamps.last().goal.id}")
+                .performScrollTo().assertIsDisplayed()
+            if (album.theme == com.playereden.gridmates.wordsearch.core.WordTheme.WOODLAND)
+                capture("large-woodland-album")
+            compose.onNodeWithContentDescription("Back to albums").assertIsDisplayed().performClick()
+        }
+        compose.onNodeWithTag("activity-album-link").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithText("Activity album").performScrollTo().assertIsDisplayed()
+        capture("large-activity-album")
+        compose.onNodeWithContentDescription("Back to albums").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Back to Profile").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("Back to Home").performScrollTo().performClick()
+
+        compose.waitForIdle()
+        val after = SoloStore(context)
+        assertEquals("Read-only Collection navigation changed profile", beforeProfile, after.profile)
+        assertEquals(beforeFont, after.selectedBoardFontId)
+        assertEquals(beforeBooks, requireNotNull(QaBookshelfRuntime.installed(context).progressStore).progress)
+    }
+
     @Test fun captureV114Home() {
         checkDisplay(360, 1f)
         compose.onNodeWithTag("ws41-home-title").assertIsDisplayed()

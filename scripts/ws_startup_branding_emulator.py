@@ -110,6 +110,35 @@ def verify_home():
         if name.endswith(".png"):
             assert data.startswith(b"\x89PNG\r\n\x1a\n"), "Invalid Home screenshot"
         (device.REPORT / name).write_bytes(data)
+    verify_large_profile()
+
+
+def verify_large_profile():
+    # The same disposable Home emulator, after the verified page-completion
+    # journey. Match the established WS72 short-phone/200% native configuration.
+    device.adb("shell", "am", "force-stop", device.QA)
+    device.adb("shell", "wm", "density", "440")
+    device.adb("shell", "wm", "size", "880x1760")
+    device.adb("shell", "settings", "put", "system", "font_scale", "2.0")
+    time.sleep(5)
+    passed = False
+    try:
+        device.instrument("Ws72HomeFitAndroidTest#profileAndAlbumsRemainReachableAt200PercentText", 1)
+        passed = True
+    finally:
+        # Retain partial captures on a genuine test failure, without hiding it.
+        for suffix in ("large-profile", "large-portraits", "large-fonts", "large-achievements",
+                       "large-albums", "large-woodland-album", "large-activity-album"):
+            name = f"ws72-{suffix}.png"
+            try:
+                data = device.adb("exec-out", "run-as", device.QA, "cat", f"files/{name}")
+                assert data.startswith(b"\x89PNG\r\n\x1a\n"), f"Missing large-text capture {name}"
+                (device.REPORT / name).write_bytes(data)
+            except (subprocess.SubprocessError, AssertionError, OSError):
+                if passed:
+                    raise
+                print(f"Large-text capture unavailable after failed test: {name}", flush=True)
+    print("PASS: compact 320dp, 200% Profile and Collection navigation; progress unchanged.")
 
 
 def verify_cabinet(layouts):
