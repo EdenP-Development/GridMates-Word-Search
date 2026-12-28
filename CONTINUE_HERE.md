@@ -4,6 +4,12 @@ Before investigating a material issue, search the [Eden shared lessons learned l
 
 # Continue GridMates: Word Search
 
+## December 28 — WS-R14 pager layout regression (test-only; waiting on RED)
+
+- R13 exact tested a848c1cff6e2fa93c27119d14b1f684ede459835: [Android 52126994895](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/52126994895) and [art 52126994824](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/52126994824) passed; 19/19 unique device cases. Visual original 17982764464 independently verified SHA-256 b0c54624d1a70e105f685eb0ab4d98d43b31764473d663c97cfd74fe176a3a38. All seven device captures show a system Quickstep ANR overlay; visible portrait/achievement pagers also wrap Next vertically. Reachability green is not visual acceptance.
+- Hub main unchanged cdee11e8fb89891f5ada915d185b1c15eb662f80. ESIP, LL-015 (narrow layout and actual text semantics), LL-016 (unobstructed screenshots), toolkit, lifecycle, priorities, ECO-04B and save guidance checked. Existing shared CollectionPager measures three unweighted children in one row; hypothesis: the page-count and Previous consume width before Next. Test actual Compose rendered Previous/Next text line count, overflow and target height at compact 320dp/200%, for both real galleries on page 2. Retain all prior navigation and save equality checks; collect failures after the journey. Keep full-device captures AND separately labeled app-root captures; app-root is not whole-device evidence.
+- Test-only checkpoint; wait for actual assertion failure before changing runtime. No release, signing, save schema, catalog changes or owner action. Signed 128 remains preserved; Woodland-only release, physical motion and durable expansion migration are separate gates.
+
 ## December 27 — WS-R13 compact large-text Profile and Collection acceptance (test-only)
 
 - ESIP: hub main cdee11e8fb89891f5ada915d185b1c15eb662f80; reviewed session initialization, applicable lessons (LL-004, LL-016, accessibility and save integrity), toolkit, portfolio priorities, lifecycle, save preservation and ECO-04B. Active draft PR #200 on feature/shared-startup-branding-2026-11-25; exact parent c753dce493da59f07ae8473550f7dadfe99f06d4 is documentation-only over R12's tested 81f252eaa4a0ab3c1de32035c01a7073320579fc. No stable toolchain migration or integration.

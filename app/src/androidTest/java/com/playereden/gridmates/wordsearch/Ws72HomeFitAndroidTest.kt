@@ -5,6 +5,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipe
 import com.playereden.gridmates.wordsearch.core.BookPageSessionRules
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performClick
@@ -137,6 +143,7 @@ class Ws72HomeFitAndroidTest {
     @Test fun profileAndAlbumsRemainReachableAt200PercentText() {
         checkDisplay(320, 2f)
         compose.waitForIdle()
+        val pagerProblems = mutableListOf<String>()
         val beforeStore = SoloStore(context)
         val beforeProfile = beforeStore.profile
         val beforeFont = beforeStore.selectedBoardFontId
@@ -177,6 +184,7 @@ class Ws72HomeFitAndroidTest {
         compose.onNodeWithTag("portraits-next").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Page 2 of", substring = true).performScrollTo().assertIsDisplayed()
         capture("large-portraits")
+        pagerProblems += pagerLabelProblems("portraits")
         compose.onNodeWithTag("ws25-collection-tab-fonts").performClick()
         compose.onNodeWithTag("ws16bv-font-license-atkinson").performScrollTo().assertIsDisplayed()
         capture("large-fonts")
@@ -184,6 +192,7 @@ class Ws72HomeFitAndroidTest {
         compose.onNodeWithTag("achievements-next").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Page 2 of", substring = true).performScrollTo().assertIsDisplayed()
         capture("large-achievements")
+        pagerProblems += pagerLabelProblems("achievements")
 
         compose.onNodeWithTag("ws25-collection-tab-albums").performClick()
         capture("large-albums")
@@ -210,6 +219,22 @@ class Ws72HomeFitAndroidTest {
         assertEquals("Read-only Collection navigation changed profile", beforeProfile, after.profile)
         assertEquals(beforeFont, after.selectedBoardFontId)
         assertEquals(beforeBooks, requireNotNull(QaBookshelfRuntime.installed(context).progressStore).progress)
+        assertTrue("Collection pager labels must fit on one line: ${pagerProblems.joinToString("; ")}",
+            pagerProblems.isEmpty())
+    }
+
+    private fun pagerLabelProblems(id: String): List<String> = buildList {
+        for ((suffix, label) in listOf("previous" to "Previous", "next" to "Next")) {
+            val button = compose.onNodeWithTag("$id-$suffix").performScrollTo().assertIsDisplayed()
+            if (button.getUnclippedBoundsInRoot().height < 48.dp) add("$id $label target under 48dp")
+            val results = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            assertEquals("$id $label rendered layout count", 1, results.size)
+            val result = results.single()
+            if (result.lineCount != 1 || result.hasVisualOverflow)
+                add("$id $label: ${result.lineCount} lines, overflow=${result.hasVisualOverflow}")
+        }
     }
 
     @Test fun captureV114Home() {
@@ -281,6 +306,18 @@ class Ws72HomeFitAndroidTest {
 
     private fun capture(name: String) {
         compose.waitForIdle()
+        // Preserve full-device evidence and a separately labeled app-root capture.
+        // The root crop cannot establish that the whole device is unobstructed.
+        if (name.startsWith("large-")) {
+            val app = compose.onRoot().captureToImage().asAndroidBitmap()
+            try {
+                context.openFileOutput("ws72-$name-app-root.png", 0).use {
+                    check(app.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            } finally {
+                app.recycle()
+            }
+        }
         val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
         // Compose semantics can precede the hardware compositor and dialog dismissal.
         automation.waitForIdle(500, 5000)
