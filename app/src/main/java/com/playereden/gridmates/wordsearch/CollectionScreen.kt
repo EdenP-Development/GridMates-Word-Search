@@ -893,17 +893,63 @@ private fun Ws30AchievementSymbol(
 @Composable
 private fun CollectionPager(page: Int, pageCount: Int, id: String, onChange: (Int) -> Unit) {
     if (pageCount <= 1) return
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = { onChange(page - 1) }, enabled = page > 0,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("$id-previous")) {
-            Text("Previous")
+    val label = "Page ${page + 1} of $pageCount"
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val buttonStyle = MaterialTheme.typography.labelLarge
+    val countStyle = MaterialTheme.typography.labelMedium
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Measure using the real scaled text styles. Reserve touch-target width
+        // and horizontal button insets before allocating the page counter.
+        val padding = with(density) { 32.dp.roundToPx() }
+        val minimum = with(density) { 64.dp.roundToPx() }
+        val gap = with(density) { 8.dp.roundToPx() }
+        val previousWidth = maxOf(minimum, measurer.measure(AnnotatedString("Previous"),
+            style = buttonStyle, maxLines = 1).size.width + padding)
+        val nextWidth = maxOf(minimum, measurer.measure(AnnotatedString("Next"),
+            style = buttonStyle, maxLines = 1).size.width + padding)
+        val countWidth = measurer.measure(AnnotatedString(label),
+            style = countStyle, maxLines = 1).size.width
+
+        if (previousWidth + countWidth + nextWidth + 2 * gap <= constraints.maxWidth) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                CollectionPagerAction("Previous", "$id-previous", page > 0) { onChange(page - 1) }
+                Text(label, color = Muted, style = countStyle)
+                CollectionPagerAction("Next", "$id-next", page < pageCount - 1) { onChange(page + 1) }
+            }
+        } else {
+            // A separate counter keeps the large-text actions legible. Only
+            // use two buttons in one row when their full measured widths fit.
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(label, color = Muted, style = countStyle, textAlign = TextAlign.Center)
+                if (previousWidth + nextWidth + gap <= constraints.maxWidth) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        CollectionPagerAction("Previous", "$id-previous", page > 0) { onChange(page - 1) }
+                        CollectionPagerAction("Next", "$id-next", page < pageCount - 1) { onChange(page + 1) }
+                    }
+                } else {
+                    CollectionPagerAction("Previous", "$id-previous", page > 0,
+                        Modifier.fillMaxWidth()) { onChange(page - 1) }
+                    CollectionPagerAction("Next", "$id-next", page < pageCount - 1,
+                        Modifier.fillMaxWidth()) { onChange(page + 1) }
+                }
+            }
         }
-        Text("Page ${page + 1} of $pageCount",
-            color = Muted, style = MaterialTheme.typography.labelMedium)
-        TextButton(onClick = { onChange(page + 1) }, enabled = page < pageCount - 1,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("$id-next")) {
-            Text("Next")
-        }
+    }
+}
+
+@Composable
+private fun CollectionPagerAction(
+    label: String,
+    tag: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    TextButton(onClick = onClick, enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp).testTag(tag)) {
+        Text(label)
     }
 }
