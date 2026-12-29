@@ -901,6 +901,7 @@ private fun CollectionPager(page: Int, pageCount: Int, id: String, onChange: (In
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Measure using the real scaled text styles. Reserve touch-target width
         // and horizontal button insets before allocating the page counter.
+        val availableWidth = constraints.maxWidth
         val padding = with(density) { 32.dp.roundToPx() }
         val minimum = with(density) { 64.dp.roundToPx() }
         val gap = with(density) { 8.dp.roundToPx() }
@@ -911,7 +912,7 @@ private fun CollectionPager(page: Int, pageCount: Int, id: String, onChange: (In
         val countWidth = measurer.measure(AnnotatedString(label),
             style = countStyle, maxLines = 1).size.width
 
-        if (previousWidth + countWidth + nextWidth + 2 * gap <= constraints.maxWidth) {
+        if (previousWidth + countWidth + nextWidth + 2 * gap <= availableWidth) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 CollectionPagerAction("Previous", "$id-previous", page > 0) { onChange(page - 1) }
@@ -923,7 +924,7 @@ private fun CollectionPager(page: Int, pageCount: Int, id: String, onChange: (In
             // use two buttons in one row when their full measured widths fit.
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, color = Muted, style = countStyle, textAlign = TextAlign.Center)
-                if (previousWidth + nextWidth + gap <= constraints.maxWidth) {
+                if (previousWidth + nextWidth + gap <= availableWidth) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         CollectionPagerAction("Previous", "$id-previous", page > 0) { onChange(page - 1) }
