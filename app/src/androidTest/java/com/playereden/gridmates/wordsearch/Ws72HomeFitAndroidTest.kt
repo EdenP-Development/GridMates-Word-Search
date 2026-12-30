@@ -224,16 +224,35 @@ class Ws72HomeFitAndroidTest {
     }
 
     private fun pagerLabelProblems(id: String): List<String> = buildList {
+        // Snapshot the actual arrangement in one scroll position before inspecting labels.
+        val counterBounds = compose.onNodeWithText("Page 2 of", substring = true).getUnclippedBoundsInRoot()
+        val previousBounds = compose.onNodeWithTag("$id-previous").getUnclippedBoundsInRoot()
+        val nextBounds = compose.onNodeWithTag("$id-next").getUnclippedBoundsInRoot()
+        val arrangement = "counter=$counterBounds previous=$previousBounds next=$nextBounds"
+        android.util.Log.i("WsPagerLayout", "$id $arrangement")
         for ((suffix, label) in listOf("previous" to "Previous", "next" to "Next")) {
             val button = compose.onNodeWithTag("$id-$suffix").performScrollTo().assertIsDisplayed()
-            if (button.getUnclippedBoundsInRoot().height < 48.dp) add("$id $label target under 48dp")
+            val buttonBounds = button.getUnclippedBoundsInRoot()
+            if (buttonBounds.height < 48.dp) add("$id $label target under 48dp")
             val results = mutableListOf<TextLayoutResult>()
-            compose.onNodeWithText(label, useUnmergedTree = true)
-                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            val textNode = compose.onNodeWithText(label, useUnmergedTree = true)
+            textNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
             assertEquals("$id $label rendered layout count", 1, results.size)
             val result = results.single()
+            val input = result.layoutInput
+            val lineBounds = if (result.lineCount > 0)
+                "firstLineLeft=${result.getLineLeft(0)} firstLineRight=${result.getLineRight(0)} " +
+                    "lastLineBottom=${result.getLineBottom(result.lineCount - 1)}"
+            else "noLines"
+            val details = "overflowWidth=${result.didOverflowWidth} overflowHeight=${result.didOverflowHeight} " +
+                "constraints=${input.constraints} layoutPx=${result.size} " +
+                "paragraphPx=${result.multiParagraph.width}x${result.multiParagraph.height} " +
+                "density=${input.density.density} fontScale=${input.density.fontScale} " +
+                "fontSize=${input.style.fontSize} lineHeight=${input.style.lineHeight} " +
+                "$lineBounds buttonDp=$buttonBounds textDp=${textNode.getUnclippedBoundsInRoot()} $arrangement"
+            android.util.Log.i("WsPagerLayout", "$id $label $details")
             if (result.lineCount != 1 || result.hasVisualOverflow)
-                add("$id $label: ${result.lineCount} lines, overflow=${result.hasVisualOverflow}")
+                add("$id $label: ${result.lineCount} lines, overflow=${result.hasVisualOverflow}; $details")
         }
     }
 

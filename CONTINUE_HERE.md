@@ -4,6 +4,12 @@ Before investigating a material issue, search the [Eden shared lessons learned l
 
 # Continue GridMates: Word Search
 
+## December 30 — WS-R17 pager overflow measurement (diagnostic only; RED expected)
+
+- Exact WS-R16 3547a6b01d127aad5fb0c4f93cd4e935f5eedab5: [Android 52543473336](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/52543473336) built successfully but the compact 320dp/200% test failed in both normal and software rendering. All four labels reported one line, overflow=true after existing navigation/save equality checks. [Art 52543473520](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/52543473520) passed. Original visual ZIP 18156305596, 48,622,433 bytes, SHA-256 0f31b274e9d885f6163b49d56151c1634f04380769ed5fe02803380b307b8b26 independently downloaded/CRC verified. Four app-root captures show complete readable Previous/Next labels with counter above buttons; visual improvement is not a passing regression.
+- Gather actual layout evidence before any further runtime adjustment: log the counter and both button bounds at the same scroll position, actual button/text bounds, Compose constraints, integer layout and floating paragraph pixel dimensions, overflow axes, line bounds, scaled typography and density. Preserve every existing test and strict assertion, include measurements in the failure receipt. Hypothesis (not confirmed): fractional text sizing or height constraint rather than a width breakpoint. Exact-head Android/art results pending; inspect metrics before choosing a correction. No runtime changes, signing, publication, or interim owner APK.
+- ESIP: fresh hub main d28131ff1a00889a6cd3037d66d4e7e0c60d56c1 unchanged since R16; LL-015/016, toolkit, lifecycle and priorities applicable. Active draft #200, no newer concurrent chat edits; signed 128 fallback, Woodland-only scope, physical/migration acceptance separate.
+
 ## December 29 — WS-R16 pager compilation correction (GREEN pending)
 
 - WS-R15 exact f5c96e1a6a2f95f7f2c89e4ff10245b12e134c67: [Android 52323683158](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/52323683158) and [art 52323683148](https://github.com/EdenP-Development/GridMates-Word-Search/actions/runs/52323683148) both stopped during compileDebugKotlin at CollectionScreen.kt:926:56: BoxWithConstraints constraints cannot be accessed via implicit receiver inside nested Column. No Android regression retest occurred; R14 remains intentional RED.
