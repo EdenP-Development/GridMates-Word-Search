@@ -7,6 +7,9 @@ import com.playereden.gridmates.wordsearch.core.BookPageSessionRules
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performSemanticsAction
@@ -230,6 +233,13 @@ class Ws72HomeFitAndroidTest {
         val nextBounds = compose.onNodeWithTag("$id-next").getUnclippedBoundsInRoot()
         val arrangement = "counter=$counterBounds previous=$previousBounds next=$nextBounds"
         android.util.Log.i("WsPagerLayout", "$id $arrangement")
+        val rootBounds = compose.onRoot().getUnclippedBoundsInRoot()
+        for ((name, bounds) in listOf("counter" to counterBounds, "previous" to previousBounds, "next" to nextBounds)) {
+            if (!containsBounds(rootBounds, bounds)) add("$id $name extends beyond the app viewport")
+        }
+        if (overlappingBounds(previousBounds, nextBounds) ||
+            overlappingBounds(counterBounds, previousBounds) || overlappingBounds(counterBounds, nextBounds))
+            add("$id pager controls overlap: $arrangement")
         for ((suffix, label) in listOf("previous" to "Previous", "next" to "Next")) {
             val button = compose.onNodeWithTag("$id-$suffix").performScrollTo().assertIsDisplayed()
             val buttonBounds = button.getUnclippedBoundsInRoot()
@@ -250,9 +260,76 @@ class Ws72HomeFitAndroidTest {
                 "density=${input.density.density} fontScale=${input.density.fontScale} " +
                 "fontSize=${input.style.fontSize} lineHeight=${input.style.lineHeight} " +
                 "$lineBounds buttonDp=$buttonBounds textDp=${textNode.getUnclippedBoundsInRoot()} $arrangement"
-            android.util.Log.i("WsPagerLayout", "$id $label $details")
+            val visibleProblems = visibleSingleLineProblems(result, label)
+            val textBounds = textNode.getUnclippedBoundsInRoot()
+            val textContained = containsBounds(buttonBounds, textBounds)
+            val comparison = "directProblems=$visibleProblems contained=$textContained"
+            android.util.Log.i("WsPagerLayout", "$id $label $details $comparison")
+            if (visibleProblems.isNotEmpty() || !textContained)
+                add("$id $label direct visibility: $comparison")
+            // Characterize the new geometry/visibility check against the R14 wrapping
+            // failure mode using the exact real label's font, density and resolver.
+            var controlSummary = ""
+            if (id == "portraits" && suffix == "next") {
+                val (wrapped, ellipsized) = compose.runOnIdle {
+                    val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
+                    val narrow = Constraints(maxWidth = (result.size.width / 2).coerceAtLeast(1))
+                    measurer.measure(input.text, style = input.style, softWrap = true,
+                        constraints = narrow) to
+                        measurer.measure(input.text, style = input.style, softWrap = true,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, constraints = narrow)
+                }
+                val wrapProblems = visibleSingleLineProblems(wrapped, label)
+                val ellipsisProblems = visibleSingleLineProblems(ellipsized, label)
+                val didEllipsize = ellipsized.lineCount == 1 && ellipsized.isLineEllipsized(0)
+                val control = "wrappedLines=${wrapped.lineCount} wrapProblems=$wrapProblems " +
+                    "ellipsisProblems=$ellipsisProblems ellipsized=$didEllipsize"
+                controlSummary = " negativeControl=$control"
+                android.util.Log.i("WsPagerLayout", "negative controls $control")
+                if (wrapped.lineCount <= 1 || wrapProblems.isEmpty() ||
+                    !didEllipsize || ellipsisProblems.isEmpty())
+                    add("$id negative control did not reproduce and reject clipping: $control")
+            }
+            // Keep the original assertion until both real layouts and the deliberately
+            // constrained controls establish whether this generic flag is misleading.
             if (result.lineCount != 1 || result.hasVisualOverflow)
-                add("$id $label: ${result.lineCount} lines, overflow=${result.hasVisualOverflow}; $details")
+                add("$id $label: ${result.lineCount} lines, overflow=${result.hasVisualOverflow}; $details $comparison$controlSummary")
+        }
+    }
+
+    private fun containsBounds(outer: DpRect, inner: DpRect): Boolean =
+        inner.left >= outer.left && inner.top >= outer.top &&
+            inner.right <= outer.right && inner.bottom <= outer.bottom
+
+    private fun overlappingBounds(a: DpRect, b: DpRect): Boolean =
+        a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+    private fun visibleSingleLineProblems(result: TextLayoutResult, label: String): List<String> = buildList {
+        // Test the fixed ASCII action label itself, not the paragraph container width.
+        if (result.layoutInput.text.text != label) add("wrong label")
+        if (result.lineCount != 1) {
+            add("lines=${result.lineCount}")
+            return@buildList
+        }
+        if (result.getLineStart(0) != 0 || result.getLineEnd(0, visibleEnd = true) != label.length)
+            add("visibleRange=${result.getLineStart(0)}..${result.getLineEnd(0, visibleEnd = true)}")
+        if (result.isLineEllipsized(0)) {
+            add("ellipsized")
+            return@buildList
+        }
+        if (result.didOverflowHeight) add("height overflow")
+        // Only tolerate subpixel float rounding, not missing characters or clipped text.
+        val tolerancePx = 0.5f
+        fun outside(left: Float, top: Float, right: Float, bottom: Float): Boolean =
+            left < -tolerancePx || top < -tolerancePx ||
+                right > result.size.width + tolerancePx || bottom > result.size.height + tolerancePx
+        if (outside(result.getLineLeft(0), result.getLineTop(0), result.getLineRight(0), result.getLineBottom(0)))
+            add("line outside layout")
+        if (result.layoutInput.text.text == label) {
+            for (index in label.indices) {
+                val box = result.getBoundingBox(index)
+                if (outside(box.left, box.top, box.right, box.bottom)) add("character $index outside layout")
+            }
         }
     }
 
