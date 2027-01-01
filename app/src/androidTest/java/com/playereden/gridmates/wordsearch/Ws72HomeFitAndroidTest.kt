@@ -222,7 +222,7 @@ class Ws72HomeFitAndroidTest {
         assertEquals("Read-only Collection navigation changed profile", beforeProfile, after.profile)
         assertEquals(beforeFont, after.selectedBoardFontId)
         assertEquals(beforeBooks, requireNotNull(QaBookshelfRuntime.installed(context).progressStore).progress)
-        assertTrue("Collection pager labels must fit on one line: ${pagerProblems.joinToString("; ")}",
+        assertTrue("Collection pager labels must be fully visible on one line: ${pagerProblems.joinToString("; ")}",
             pagerProblems.isEmpty())
     }
 
@@ -265,11 +265,12 @@ class Ws72HomeFitAndroidTest {
             val textContained = containsBounds(buttonBounds, textBounds)
             val comparison = "directProblems=$visibleProblems contained=$textContained"
             android.util.Log.i("WsPagerLayout", "$id $label $details $comparison")
+            // R18 proved the generic paragraph-width flag can be true even when all
+            // actual glyphs fit. Keep it diagnostic; enforce the real visible-text contract.
             if (visibleProblems.isNotEmpty() || !textContained)
-                add("$id $label direct visibility: $comparison")
+                add("$id $label direct visibility: $details $comparison")
             // Characterize the new geometry/visibility check against the R14 wrapping
             // failure mode using the exact real label's font, density and resolver.
-            var controlSummary = ""
             if (id == "portraits" && suffix == "next") {
                 val (wrapped, ellipsized) = compose.runOnIdle {
                     val measurer = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection)
@@ -284,16 +285,11 @@ class Ws72HomeFitAndroidTest {
                 val didEllipsize = ellipsized.lineCount == 1 && ellipsized.isLineEllipsized(0)
                 val control = "wrappedLines=${wrapped.lineCount} wrapProblems=$wrapProblems " +
                     "ellipsisProblems=$ellipsisProblems ellipsized=$didEllipsize"
-                controlSummary = " negativeControl=$control"
                 android.util.Log.i("WsPagerLayout", "negative controls $control")
                 if (wrapped.lineCount <= 1 || wrapProblems.isEmpty() ||
                     !didEllipsize || ellipsisProblems.isEmpty())
                     add("$id negative control did not reproduce and reject clipping: $control")
             }
-            // Keep the original assertion until both real layouts and the deliberately
-            // constrained controls establish whether this generic flag is misleading.
-            if (result.lineCount != 1 || result.hasVisualOverflow)
-                add("$id $label: ${result.lineCount} lines, overflow=${result.hasVisualOverflow}; $details $comparison$controlSummary")
         }
     }
 
