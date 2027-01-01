@@ -81,7 +81,10 @@ class QuietClearingsEditorialGuard(unittest.TestCase):
         self.assertEqual(124,len(set.union(*old.values())))
         self.assertEqual(129,len(set.union(*new.values())))
     def test_existing_library_release_and_independent_evidence_contracts(self):
-        self.assertIn("const val enabled = false",RELEASE.read_text())
+        self.assertIn("fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog", RELEASE.read_text())
+        self.assertNotIn("Ws57WoodlandPreview", RELEASE.read_text())
+        self.assertNotIn("Ws66ChapterPreview", RELEASE.read_text())
+        self.assertNotIn("Ws73VarietyPreview", RELEASE.read_text())
         self.assertIn('volume("woodland", "Woodland", WordTheme.WOODLAND, 171L)',
                       PILOT.read_text())
         code=KOTLIN.read_text()

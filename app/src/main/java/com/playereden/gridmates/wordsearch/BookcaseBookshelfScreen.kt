@@ -289,6 +289,7 @@ private fun BookcaseBookPreviewDialog(
     book: PuzzleBook, completed: Int, total: Int, fieldNotesArt: Boolean,
     onDismiss: () -> Unit, onOpen: () -> Unit
 ) {
+    val largeJacket = fieldNotesArt && hasClothEdition(book.theme) && LocalDensity.current.fontScale < 1.3f
     Dialog(onDismissRequest = onDismiss) {
         GridMatesIllustratedFrame(
             modifier = Modifier.fillMaxWidth().testTag("library-pulled-book-dialog"),
@@ -305,7 +306,8 @@ private fun BookcaseBookPreviewDialog(
                     fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.titleLarge)
                 BookArt(book.theme, BookArtKind.COVER,
-                    Modifier.width(128.dp).height(171.dp)
+                    (if (largeJacket) Modifier.width(156.dp).height(224.dp)
+                     else Modifier.width(128.dp).height(171.dp))
                         .testTag("library-pulled-cover-" + book.id),
                     fieldNotes = fieldNotesArt)
                 Text(book.chapters.size.toString() +

@@ -44,6 +44,7 @@ internal fun SoloSettingsScreen(
     backups: GameBackupManager? = null,
     onPreviewArtwork: (() -> Unit)? = null,
     displayMode: DisplayMode = DisplayMode.STANDARD,
+    music: CozyPuzzleMusic? = null,
     onDisplayModeChange: (DisplayMode) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -127,7 +128,10 @@ internal fun SoloSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    message = if (backupManager.restoreBackup(backup.raw))
+                    music?.setAllowed(false)
+                    val restored = backupManager.restoreBackup(backup.raw)
+                    music?.setAllowed(!backupManager.needsRecovery)
+                    message = if (restored)
                         "Backup restored. Your saved progress is ready."
                     else backupManager.message
                     pendingImport = null
@@ -252,6 +256,8 @@ internal fun SoloSettingsScreen(
             "Your preferences remain on this device.",
             color = Muted, style = MaterialTheme.typography.bodyMedium)
     }
+
+    if (music != null) MusicCorner(music)
 
     PaperPanel(Modifier.fillMaxWidth()) {
         Ws15SectionHeading(

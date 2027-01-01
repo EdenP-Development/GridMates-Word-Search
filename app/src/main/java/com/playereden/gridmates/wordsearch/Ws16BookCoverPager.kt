@@ -1,9 +1,22 @@
 package com.playereden.gridmates.wordsearch
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,12 +45,10 @@ import kotlin.math.absoluteValue
 /**
  * WS-16Q — ONE full-width swipeable bookshelf, with real neighboring books
  * extending toward the physical viewport edge. No frozen miniature copies,
- * duplicate book visuals, arrows, decorative masks, or offscreen overlays.
+ * duplicate book visuals or decorative masks. Buttons move the same pager.
  *
- * The outer Home column has an 18dp horizontal gutter. Only the pager bleeds
- * into that gutter; the walnut shelf and all Home text retain their layout.
- * Actual books are bounded naturally by the pager's viewport at the screen
- * edge rather than being clipped by the old narrow center page.
+ * The cloth edition stays inside the daisy frame. Legacy covers use the
+ * additional 18dp gutter so the outer edge of the screen clips the next book.
  *
  * Book size, book IDs, selected progress, tap-to-open, and saved focus are
  * unchanged. Fullscreen and Standard share the same carousel logic.
@@ -58,9 +69,11 @@ internal fun Ws16BookCoverPager(
         // Matching GridMatesShell's existing 18dp Home page gutter.
         // The pager fills the actual horizontal viewport without stretching
         // the shelf or allowing labels/cards to slip under the phone edges.
-        val edgeBleed = 18.dp
+        val illustrated = hasClothEdition(books.first().theme)
+        val cabinet = if (illustrated) clothImage("ws35/cloth/daisy-case-v1.png") else null
+        val edgeBleed = if (cabinet == null) 18.dp else 0.dp
         val viewportWidth = contentWidth + edgeBleed * 2
-        val coverWidth = (contentWidth * .59f).coerceIn(136.dp, 186.dp)
+        val coverWidth = (contentWidth * (if (cabinet == null) .59f else .43f)).coerceIn(136.dp, 186.dp)
             .coerceAtMost((contentWidth - 80.dp).coerceAtLeast(120.dp))
         val sidePadding = ((viewportWidth - coverWidth) / 2).coerceAtLeast(0.dp)
         // Compact Home uses the space above the covers for the remaining actions.
@@ -69,9 +82,20 @@ internal fun Ws16BookCoverPager(
         val shelfTop = carouselHeight - 42.dp - shelfRise
 
         Box(Modifier.fillMaxWidth().height(carouselHeight)) {
-            Ws16EStorybookShelf(
-                Modifier.align(Alignment.BottomCenter).offset(y = -shelfRise)
-            )
+            val ledge = Modifier.align(Alignment.BottomCenter).offset(y = -shelfRise)
+            if (cabinet != null) {
+                val frame = RoundedCornerShape(14.dp)
+                // Use the crown at its original proportions. The ledge masks the crop.
+                Box(Modifier.fillMaxWidth().height(shelfTop + 13.dp).clip(frame)
+                    .border(1.dp, Color(0xFF693012), frame)) {
+                    Image(cabinet, null, Modifier.matchParentSize(), alignment = Alignment.TopCenter,
+                        contentScale = ContentScale.Crop)
+                }
+                RecessedShelf(Modifier.fillMaxWidth().offset(y = shelfTop - 10.dp).height(52.dp)
+                    .qaTrackBounds("Wooden shelf").testTag("ws16e-storybook-shelf"))
+            } else if (illustrated) {
+                IllustratedLedge(ledge.qaTrackBounds("Wooden shelf").testTag("ws16e-storybook-shelf"))
+            } else Ws16EStorybookShelf(ledge)
 
             // One real Pager draws the center AND the adjacent pages and moves
             // them together. Fixed book-sized pages + symmetrical padding
@@ -80,7 +104,7 @@ internal fun Ws16BookCoverPager(
                 state = pagerState,
                 pageSize = PageSize.Fixed(coverWidth),
                 contentPadding = PaddingValues(horizontal = sidePadding),
-                pageSpacing = 10.dp,
+                pageSpacing = 3.dp,
                 beyondViewportPageCount = 1,
                 key = { page -> books[page].id },
                 modifier = Modifier.align(Alignment.TopCenter)
@@ -128,10 +152,54 @@ internal fun Ws16BookCoverPager(
                     BookArt(
                         theme = book.theme,
                         kind = BookArtKind.COVER,
-                        modifier = Modifier.width(coverWidth - 8.dp).height(shelfTop),
+                        modifier = Modifier.width(coverWidth - 8.dp).height(shelfTop)
+                            .padding(top = if (cabinet != null) 12.dp else 0.dp),
                         fieldNotes = fieldNotesArt,
                         restingOnShelf = true
                     )
+                }
+            }
+
+            // The same page selection as a neighbouring cover tap. No extra
+            // chrome or focus stops on the single-volume release shelf.
+            if (books.size > 1) {
+                val arrowSize = with(LocalDensity.current) { 24.dp.toSp() }
+                for (step in listOf(-1, 1)) {
+                    val next = pagerState.settledPage + step
+                    val previous = step < 0
+                    val label = if (previous) "Previous book" else "Next book"
+                    FilledTonalIconButton(
+                        colors = if (cabinet == null) IconButtonDefaults.filledTonalIconButtonColors()
+                        else IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = Color(0xFF205235), contentColor = Color(0xFFFFEDC6),
+                            disabledContainerColor = Color(0xDD693012),
+                            disabledContentColor = Color(0xB0FFEDC6)),
+                        onClick = {
+                            if (!pagerState.isScrollInProgress && next in books.indices) {
+                                onCoverTap(next, false)
+                            }
+                        },
+                        enabled = next in books.indices && !pagerState.isScrollInProgress,
+                        modifier = Modifier
+                            // The bottom rail is 48 dp tall. Keep the tap targets
+                            // outside the book art, even with both neighbours visible.
+                            .align(when {
+                                cabinet != null && previous -> Alignment.BottomStart
+                                cabinet != null -> Alignment.BottomEnd
+                                previous -> Alignment.CenterStart
+                                else -> Alignment.CenterEnd
+                            })
+                            .padding(horizontal = if (cabinet != null) 8.dp else 0.dp)
+                            .offset(y = if (cabinet != null) 0.dp else (-24).dp)
+                            .size(48.dp)
+                            .then(if (cabinet == null) Modifier else Modifier.border(
+                                1.dp, Color(0xFFEABD6B), RoundedCornerShape(50)))
+                            .semantics { contentDescription = label }
+                            .testTag(if (previous) "ws16-carousel-prev" else "ws16-carousel-next")
+                    ) {
+                        Text(if (previous) "‹" else "›", fontSize = arrowSize,
+                            modifier = Modifier.clearAndSetSemantics { })
+                    }
                 }
             }
         }

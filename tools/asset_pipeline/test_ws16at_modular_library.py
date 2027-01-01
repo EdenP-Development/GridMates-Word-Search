@@ -66,7 +66,11 @@ class ModularLibraryTests(unittest.TestCase):
     def test_cabinet_proportion_and_install_over_signing_contract(self):
         scene = (APP / 'WS16ATModularLibraryScene.kt').read_text()
         self.assertEqual(scene.count('contentScale = middleScale'), 3)
-        self.assertEqual(scene.count('contentScale = ContentScale.FillBounds'), 2)
+        legacy, live = scene.split('internal fun WS16ATModularLibraryScene(', 1)
+        self.assertEqual(legacy.count('contentScale = ContentScale.FillBounds'), 2)
+        self.assertEqual(live.count('contentScale = ContentScale.FillBounds'), 1)
+        self.assertIn('testTag("illustrated-cabinet")', live)
+        self.assertIn('if (panel == null) WS16ATCabinetLayers(foreground = true', live)
         self.assertIn('ContentScale.FillBounds else ContentScale.Crop', scene)
         gradle = (ROOT / 'app/build.gradle.kts').read_text()
         self.assertIn('qa-signing/wordsearch-qa.p12', gradle)

@@ -1,6 +1,8 @@
 package com.playereden.gridmates.wordsearch
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.onNodeWithTag
@@ -45,10 +47,22 @@ class Ws16CarouselHomeAndroidTest {
         compose.onNodeWithTag("ws16-home-books").assertExists()
         compose.onNodeWithTag("ws16e-storybook-shelf").assertExists()
         // WS-16Q: adjacent real pages peek in at the screen edge.
-        // No disconnected thumbnail/chevron component exists at rest.
+        // Buttons and swipe both operate the same pager.
         compose.onNodeWithTag("ws14d-cover-pager").assertExists()
-        compose.onNodeWithTag("ws16-carousel-next").assertDoesNotExist()
-        compose.onNodeWithTag("ws16-carousel-prev").assertDoesNotExist()
+        val next = compose.onNodeWithTag("ws16-carousel-next")
+        val previous = compose.onNodeWithTag("ws16-carousel-prev")
+        previous.assertIsNotEnabled()
+        next.performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("ws16-selected-book").assertTextContains("Space", substring = true)
+        next.performClick()
+        compose.waitForIdle()
+        next.assertIsNotEnabled()
+        compose.onNodeWithTag("ws16-selected-book").assertTextContains("Garden", substring = true)
+        previous.performClick()
+        compose.waitForIdle()
+        previous.performClick()
+        compose.waitForIdle()
         compose.onNodeWithContentDescription("Select Space").assertExists()
         compose.onNodeWithContentDescription("Play Woodland", substring = true)
             .performClick()

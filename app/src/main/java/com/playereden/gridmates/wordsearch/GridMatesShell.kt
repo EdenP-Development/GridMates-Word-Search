@@ -1,5 +1,6 @@
 package com.playereden.gridmates.wordsearch
 
+import com.playereden.gridmates.wordsearch.core.WordTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
@@ -32,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,10 +71,41 @@ internal fun GridMatesShell(
     soloStore: SoloStore, nearbyRooms: NearbyRoomViewModel,
     qaBookshelf: QaBookshelfRuntime? = null,
     displayMode: DisplayMode = DisplayMode.STANDARD,
+    music: CozyPuzzleMusic? = null,
+    musicReady: Boolean = false,
     onDisplayModeChange: (DisplayMode) -> Unit = {}
 ) {
     val context = LocalContext.current
     val qa = qaBookshelf ?: remember(context) { QaBookshelfRuntime.installed(context) }
+    val migration = remember(soloStore, qa) {
+        if (qa.publicEdition) qa.editionMigration(soloStore) else null
+    }
+    var migrationComplete by remember(migration) {
+        mutableStateOf(migration == null || qa.migrateEdition(migration))
+    }
+    if (!migrationComplete) {
+        if (music != null) {
+            DisposableEffect(music) {
+                music.setAllowed(false)
+                onDispose { music.setAllowed(false) }
+            }
+        }
+        BackHandler { /* Preserve earlier journals until the edition upgrade completes. */ }
+        Box(Modifier.fillMaxSize()) {
+            GridMatesParchmentBackground(finish = GridMatesPaperFinish.QUIET)
+            Column(Modifier.fillMaxSize().padding(WindowInsets.safeDrawing.asPaddingValues())
+                .verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("Finish upgrading Woodland", color = Forest,
+                    style = MaterialTheme.typography.headlineMedium)
+                Text(requireNotNull(migration).message, color = Muted)
+                Button(onClick = { migrationComplete = qa.migrateEdition(requireNotNull(migration)) }) {
+                    Text("Retry upgrade")
+                }
+            }
+        }
+        return
+    }
     val backups = remember(soloStore, qa) {
         GameBackupManager(
             context, soloStore,
@@ -80,8 +113,17 @@ internal fun GridMatesShell(
                 if (!qa.enabled) null else BookBackupStores(qa.catalog,
                     requireNotNull(qa.progressStore), requireNotNull(qa.sessionStore))
             },
-            allowRestoreWithoutCatalog = !qa.enabled
+            allowRestoreWithoutCatalog = !qa.enabled,
+            bookJournalTransfer = if (qa.publicEdition)
+                com.playereden.gridmates.wordsearch.core.BookJournalTransfer.reviewedWoodland() else null
         )
+    }
+    val allowMusic = musicReady && !backups.needsRecovery
+    if (music != null) {
+        DisposableEffect(music, allowMusic) {
+            music.setAllowed(allowMusic)
+            onDispose { music.setAllowed(false) }
+        }
     }
     if (backups.needsRecovery) {
         BackHandler { /* Finish the multi-file restore before allowing play. */ }
@@ -98,6 +140,7 @@ internal fun GridMatesShell(
         }
         return
     }
+    val developerControls = qa.enabled && !qa.publicEdition
     var devOverlay by remember(context) { mutableStateOf(GridMatesDevTools.load(context)) }
     var pageName by rememberSaveable { mutableStateOf(Page.PLAY.name) }
     var homeFocusedBookId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -112,7 +155,8 @@ internal fun GridMatesShell(
         soloSetupReturnPage = origin.name
         pageName = Page.SOLO_SETUP.name
     }
-    val page = Page.entries.firstOrNull { it.name == pageName } ?: Page.PLAY
+    val requestedPage = Page.entries.firstOrNull { it.name == pageName } ?: Page.PLAY
+    val page = if (requestedPage == Page.ART_LAB && !developerControls) Page.PLAY else requestedPage
     val activityAlbumAvailable = remember { QuickPlayContent.mixed != null }
     val bookAlbums = if (qa.enabled && (page == Page.BOOKS_QA || page == Page.COLLECTION)) {
         val bookJournal = qa.progressStore?.progress
@@ -203,9 +247,9 @@ internal fun GridMatesShell(
                     )
                 }
             } else {
-                Text("Test books are unavailable in this build.")
+                Text("Books are unavailable in this build.")
             }
-        } else if (page == Page.ART_LAB && qa.enabled) {
+        } else if (page == Page.ART_LAB && developerControls) {
             // Keep the Art Lab below the status bar and above system navigation.
             Box(Modifier.fillMaxSize().padding(contentPadding)) {
                 QaArtLabScreen(onBack = { pageName = Page.PLAY.name })
@@ -253,8 +297,8 @@ internal fun GridMatesShell(
                     Page.PUZZLE.name, Page.DAILY_PUZZLE.name -> "Back to results"
                     else -> "Back to Home"
                 },
-                modifier = Modifier.padding(contentPadding)
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.padding(contentPadding).boundJournal(WordTheme.WOODLAND)
+                    .padding(start = 15.dp, end = 9.dp, top = 8.dp, bottom = 6.dp),
                 bookAlbums = bookAlbums,
                 activityAlbumAvailable = activityAlbumAvailable,
                 fromActivityResult = sectionReturnPageName == Page.PUZZLE.name ||
@@ -264,13 +308,16 @@ internal fun GridMatesShell(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
+                .then(if (page == Page.PROFILE) Modifier.boundJournal(WordTheme.WOODLAND) else Modifier)
                 .then(if (page == Page.PLAY) Modifier else Modifier.verticalScroll(pageScroll))
                 .padding(horizontal = 18.dp, vertical = when {
+                    page == Page.PROFILE -> 9.dp
                     compactHome -> 3.dp
                     page == Page.PLAY -> 6.dp
                     else -> 20.dp
                 }),
             verticalArrangement = Arrangement.spacedBy(when {
+                page == Page.PROFILE -> 10.dp
                 compactHome -> 3.dp
                 page == Page.PLAY -> 6.dp
                 else -> 16.dp
@@ -379,13 +426,14 @@ internal fun GridMatesShell(
                     SoloSettingsScreen(
                         soloStore,
                         backups = backups,
-                        onPreviewArtwork = if (qa.enabled) {
+                        onPreviewArtwork = if (developerControls) {
                             { pageName = Page.ART_LAB.name }
                         } else null,
                         displayMode = displayMode,
+                        music = music,
                         onDisplayModeChange = onDisplayModeChange
                     )
-                    if (GridMatesDevTools.available) {
+                    if (developerControls && GridMatesDevTools.available) {
                         GridMatesDevTools.Controls(devOverlay) { changed ->
                             devOverlay = changed
                             GridMatesDevTools.save(context, changed)
@@ -398,7 +446,7 @@ internal fun GridMatesShell(
         }
         // Painted last, but with no pointer target or hitbox:
         // existing menu clicks, book swipes and Android Back keep working.
-        if (GridMatesDevTools.available) {
+        if (developerControls && GridMatesDevTools.available) {
             GridMatesDevTools.Overlay(
                 flags = devOverlay,
                 home = page == Page.PLAY

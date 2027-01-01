@@ -12,6 +12,9 @@ dependencies {
 
 tasks.test {
     useJUnit()
+    val woodlandReview = rootProject.layout.projectDirectory.file("design/woodland/beta1-woodland-review.tsv")
+    inputs.file(woodlandReview)
+    systemProperty("woodlandReviewFile", woodlandReview.asFile.absolutePath)
 }
 
 val ws66Preview = layout.buildDirectory.dir("generated/ws66-preview")

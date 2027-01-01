@@ -153,7 +153,12 @@ def payload(raw):
 def instrument(test_class, count):
     name = f"com.playereden.gridmates.wordsearch.{test_class}"
     args = ("shell", "am", "instrument", "-w", "-r", "-e", "class", name, RUNNER)
-    result = adb(*args).decode()
+    try:
+        result = adb(*args).decode()
+    except subprocess.CalledProcessError as error:
+        # Preserve Android's instrumentation diagnostic on non-zero adb exits.
+        (REPORT / f"{test_class}.txt").write_bytes(error.output or b"")
+        raise
     (REPORT / f"{test_class}.txt").write_text(result)
     tests = "test" if count == 1 else "tests"
     assert f"OK ({count} {tests})" in result, result

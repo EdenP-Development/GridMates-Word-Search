@@ -62,7 +62,10 @@ class BirdsongManuscriptContract(unittest.TestCase):
         pilot=PILOT.read_text()
         self.assertIn("volume(\"woodland\", \"Woodland\", WordTheme.WOODLAND, 171L)",pilot)
         self.assertIn("(3..8).map { chapter ->",pilot)
-        self.assertIn("const val enabled = false",RELEASE.read_text())
+        self.assertIn("fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog", RELEASE.read_text())
+        self.assertNotIn("Ws57WoodlandPreview", RELEASE.read_text())
+        self.assertNotIn("Ws66ChapterPreview", RELEASE.read_text())
+        self.assertNotIn("Ws73VarietyPreview", RELEASE.read_text())
         source=KOTLIN.read_text()
         for needle in ("WordSearchGeneratorV5.generate(", "BookBoardDigest.sha256(",
                        "BookPageSessionRules.puzzle(", "assertEquals(52, selectedWords.size)",

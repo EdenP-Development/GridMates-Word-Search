@@ -1,4 +1,4 @@
-"""Verify the signed GridMates launcher update with a full QA save."""
+"""Verify the signed soundtrack playtest update with a full QA save."""
 
 import re
 
@@ -64,6 +64,41 @@ def check_collection():
     device.tap(device.ui("Back to Home"))
 
 
+def scroll_settings_to(predicate, description):
+    size = device.adb("shell", "wm", "size").decode()
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", size)[-1])
+    for _ in range(9):
+        node = next((node for node in device.hierarchy().iter("node") if predicate(node)), None)
+        if node is not None:
+            return node
+        device.adb("shell", "input", "swipe", str(width // 2), str(height * 3 // 4),
+                   str(width // 2), str(height * 2 // 5), "400")
+    raise AssertionError(f"Could not find {description} in Settings")
+
+
+def check_soundtrack():
+    def music_switch(node):
+        return device.has_label(node, "Background music") and node.get("checkable") == "true"
+
+    device.adb("shell", "svc", "wifi", "disable")
+    device.adb("shell", "svc", "data", "disable")
+    device.open_settings(device.BETA)
+    switch = scroll_settings_to(music_switch, "the background music switch")
+    assert switch.get("checked") == "true"
+    device.ui("Warm Puzzle Time")
+    device.tap(scroll_settings_to(lambda node: device.has_label(node, "Next"), "Next track"))
+    device.ui("Sunny Sunday Puzzle")
+    screenshot("offline-music-corner")
+
+    device.tap(device.wait_for_node(music_switch, "the background music switch"))
+    device.wait_for_node(lambda node: music_switch(node) and node.get("checked") == "false",
+                         "background music turned off")
+    device.open_settings(device.BETA)
+    assert scroll_settings_to(music_switch, "the saved background music switch").get("checked") == "false"
+    device.ui("Sunny Sunday Puzzle")
+    print("PASS: Music Corner opened offline, selected the next track, and retained mute and track after restart.")
+
+
 def main():
     device.REPORT.mkdir(exist_ok=True)
     device.adb("shell", "settings", "put", "system", "font_scale", "1.0")
@@ -80,19 +115,19 @@ def main():
     open_library()
     device.ui("Library options")
 
-    device.adb("install", "beta-v125/GridMates-WordSearch-Beta1-Library-Polish-Playtest.apk")
+    device.adb("install", "beta-v126/GridMates-WordSearch-Beta1-GridMates-Icon-Playtest.apk")
     device.open_settings(device.BETA)
     device.open_restore_preview("1 completed book pages · 1 saved book pages.")
     device.tap(device.ui("Restore backup"))
     device.ui("Backup restored. Your saved progress is ready.")
 
     # Android's package manager checks that the new APK can update the old one.
-    device.adb("install", "-r", "beta-playtest/GridMates-WordSearch-Beta1-GridMates-Icon-Playtest.apk")
+    device.adb("install", "-r", "beta-playtest/GridMates-WordSearch-Beta1-Woodland-Music-Playtest.apk")
     device.open_settings(device.BETA)
-    updated = export_playtest("WordSearch-Beta1-GridMates-Icon-Updated.json")
+    updated = export_playtest("WordSearch-Beta1-Woodland-Music-Updated.json")
     assert updated == source, "The signed update changed the profile or book saves"
     assert device.qa_journal_hashes() == qa_before, "The original v120 saves changed"
-    print("PASS: The full save survived the signed update from code 125 to code 126.")
+    print("PASS: The full save survived the signed update from code 126 to code 127.")
 
     device.tap(device.ui("Back to Home"))
     device.ui("Your puzzle books")
@@ -122,15 +157,17 @@ def main():
     )
     screenshot("installed-app-icon")
 
+    check_soundtrack()
+
     result = (
-        "PASS: Beta 1 code 125 updated to the signed code 126 GridMates icon playtest. "
+        "PASS: Beta 1 code 126 updated to the signed code 127 Woodland and music playtest. "
         "The full portable profile, font, book bookmarks and page sessions matched after restart. "
         "Home and the illustrated Library loaded with Woodland, Space and Garden, "
         "and Woodland resumed its saved page with one word found. "
         "The artwork menu was visible in QA. The signed beta bookcase had only player controls. "
         "The four Collection tabs fit in two rows and Garden displayed the singular page count. "
         "The three original v120 journals matched byte for byte. "
-        "The installed app icon was captured in Android Settings."
+        "The installed app icon was captured in Android Settings. Music controls worked offline and settings survived restart."
     )
     (device.REPORT / "result.txt").write_text(result + "\n")
     print(result)

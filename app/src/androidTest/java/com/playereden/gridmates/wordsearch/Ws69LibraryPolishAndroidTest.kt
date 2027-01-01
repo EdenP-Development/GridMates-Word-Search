@@ -68,13 +68,15 @@ class Ws69LibraryPolishAndroidTest {
             visibleTitleLength == fullTitleLength && !title.isLineEllipsized(lastTitleLine))
         Log.i("WS69_LAYOUT", "Library title characters $visibleTitleLength/$fullTitleLength")
 
-        val base = compose.onNodeWithTag("ws16at-cabinet-base", useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
-        val shelves = compose.onAllNodesWithTag("ws16bi-shelf-raster", useUnmergedTree = true)
+        val panel = compose.onNodeWithTag("illustrated-cabinet", useUnmergedTree = true)
+            .assertIsDisplayed().getUnclippedBoundsInRoot()
+        // The plinth starts at row 1720 of the 1774px illustrated master.
+        val plinth = panel.top + (panel.bottom - panel.top) * (1720f / 1774f)
+        val shelves = compose.onAllNodesWithTag("ws16bi-mounted-shelf", useUnmergedTree = true)
             .assertCountEquals(2)
         for (index in 0..1) {
             val shelf = shelves[index].getUnclippedBoundsInRoot()
-            val gap = base.top - shelf.bottom
+            val gap = plinth - shelf.bottom
             assertTrue("Shelf $index clears the cabinet base by only $gap", gap >= 4.dp)
             Log.i("WS69_LAYOUT", "Shelf $index clearance $gap")
         }

@@ -72,7 +72,10 @@ class WoodlandChapterSourceContract(unittest.TestCase):
             self.assertEqual(recipe["allowed_subtopics"],x["allowed_subtopics"])
             self.assertIn(x["word_subtopic"],x["allowed_subtopics"].split(","))
     def test_actual_frozen_regression_wired_but_releases_unchanged(self):
-        self.assertIn("const val enabled = false", RELEASE.read_text())
+        self.assertIn("fun catalog(): BookCatalog = WoodlandBetaCatalog.catalog", RELEASE.read_text())
+        self.assertNotIn("Ws57WoodlandPreview", RELEASE.read_text())
+        self.assertNotIn("Ws66ChapterPreview", RELEASE.read_text())
+        self.assertNotIn("Ws73VarietyPreview", RELEASE.read_text())
         original = PILOT.read_text()
         self.assertIn("volume(\"woodland\", \"Woodland\", WordTheme.WOODLAND, 171L)",original)
         self.assertIn("(3..8).map { chapter ->",original)

@@ -48,8 +48,10 @@ internal fun BookPageCompletionScreen(
     onOpenAlbum: (() -> Unit)? = null,
     newlyEarned: String? = null
 ) {
+    val journal = showPrototypeArt && fieldNotesArt && hasClothEdition(theme)
     Box(
-        Modifier.fillMaxSize().testTag("book-page-result"),
+        Modifier.fillMaxSize().then(if (journal) Modifier.boundJournal(theme) else Modifier)
+            .testTag("book-page-result"),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -72,14 +74,16 @@ internal fun BookPageCompletionScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (showPrototypeArt) {
+                    if (journal) {
+                        JournalSeal(theme, Modifier.size(88.dp).testTag("journal-result-seal"))
+                    } else if (showPrototypeArt) {
                         BookArt(theme, BookArtKind.COMPLETION, Modifier.size(64.dp),
                             fieldNotes = fieldNotesArt)
                     }
                     Text(
                         if (completedPages == pageCount) "Book complete" else "Page complete",
                         modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineMedium, color = Forest,
+                        style = MaterialTheme.typography.headlineMedium, color = if (journal) theme.cloth else Forest,
                         textAlign = TextAlign.Center
                     )
                     Text(

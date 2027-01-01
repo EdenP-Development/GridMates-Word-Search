@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +42,7 @@ internal fun Ws16DLibraryShortcuts(
     onCollection: () -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("ws16d-library-actions")) {
-        val stacked = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.5f
+        val stacked = maxWidth < 264.dp || LocalDensity.current.fontScale >= 1.25f
         if (fullShelfAvailable && !stacked) {
             Row(Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,21 +98,22 @@ private fun LibraryShortcut(
     modifier: Modifier,
     tag: String
 ) {
-    GridMatesIllustratedFrame(
-        modifier = modifier.heightIn(min = 56.dp)
+    TextButton(
+        shape = homeTabShape,
+        modifier = modifier.homeTab().heightIn(min = 48.dp)
             .qaTrackBounds(label)
             .testTag(tag)
             .semantics { contentDescription = accessibleLabel },
-        variant = GridMatesFrameVariant.MEDIUM,
+        contentPadding = PaddingValues(0.dp),
         onClick = onClick
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+        Row(Modifier.heightIn(min = 48.dp)
+            .padding(horizontal = 2.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             LibraryShortcutArt(isCollection = isCollection)
             Text(
-                label, modifier = Modifier.weight(1f), color = Forest,
+                label, modifier = Modifier.weight(1f, fill = false), color = Forest,
                 fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.titleSmall,
                 overflow = TextOverflow.Ellipsis,
@@ -123,7 +126,7 @@ private fun LibraryShortcut(
 @Composable
 private fun LibraryShortcutArt(isCollection: Boolean) {
     if (Ws16HIllustratedAction(if (isCollection) "collection" else "full-library",
-            41.dp)) return
+            36.dp)) return
     Canvas(Modifier.size(36.dp)) {
         val w = size.width
         val h = size.height

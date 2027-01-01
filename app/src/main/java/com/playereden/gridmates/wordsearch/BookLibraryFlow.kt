@@ -64,6 +64,7 @@ internal fun BookLibraryFlow(
     }
     var bookId by rememberSaveable(initialBook) { mutableStateOf(initialBook) }
     var pageId by rememberSaveable(initialBook) { mutableStateOf(initialPage) }
+    var journalChapterId by rememberSaveable(bookId) { mutableStateOf<String?>(null) }
     var albumOpen by rememberSaveable { mutableStateOf(false) }
     var update by remember(catalog) { mutableIntStateOf(0) }
     var feedback by remember(catalog) { mutableStateOf<String?>(null) }
@@ -141,6 +142,8 @@ internal fun BookLibraryFlow(
                 onNextPage = { nextBook, nextPage ->
                     if (shelf.displayBookId(nextBook) == shownBook &&
                         catalog.page(nextBook, nextPage) != null) {
+                        journalChapterId = shelf.catalog.book(shownBook)?.chapters
+                            ?.firstOrNull { chapter -> chapter.pages.any { it.id == nextPage } }?.id
                         pageId = nextPage
                         update++
                     }
@@ -168,6 +171,8 @@ internal fun BookLibraryFlow(
                     onPlayPage = { selectedBook, selectedPage ->
                         if (selectedBook == currentBook &&
                             shelf.catalog.page(currentBook, selectedPage) != null) {
+                            journalChapterId = shelf.catalog.book(currentBook)?.chapters
+                                ?.firstOrNull { chapter -> chapter.pages.any { it.id == selectedPage } }?.id
                             pageId = selectedPage
                             feedback = null
                         }
@@ -190,7 +195,9 @@ internal fun BookLibraryFlow(
                     startedPageIds = started,
                     bookmarkedPageIds = shelf.bookmarks(snapshot, currentBook),
                     bookAlbum = shownAlbum,
-                    onOpenAlbum = openAlbum
+                    onOpenAlbum = openAlbum,
+                    initialChapterId = journalChapterId,
+                    onChapterChanged = { journalChapterId = it }
                 )
             }
         }
@@ -201,13 +208,13 @@ internal fun BookLibraryFlow(
                 progress = displayProgress,
                 showPrototypeArt = showPrototypeArt,
                 fieldNotesArt = fieldNotesArt,
-                onToggleArt = if (showPrototypeArt) {
+                onToggleArt = if (showPrototypeArt && !BookQaPilot.publicEdition) {
                     { fieldNotesArt = !fieldNotesArt }
                 } else null,
                 showHorizontalBrowser = horizontalLibrary,
                 initialCabinetPage = cabinetPage,
                 onCabinetPageChanged = { cabinetPage = it },
-                onToggleLayout = if (showPrototypeArt) {
+                onToggleLayout = if (showPrototypeArt && !BookQaPilot.publicEdition) {
                     { horizontalLibrary = !horizontalLibrary }
                 } else null,
                 initialFocusedBookId = focusedBookId,
